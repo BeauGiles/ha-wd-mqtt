@@ -40,6 +40,8 @@ Add the integration with the same topic prefix. The station ID is optional and i
 ## How it behaves
 
 - **Stale data:** a value goes unavailable after 5 minutes without a message, for example when the weather PC is off or its line has been removed from `MQTTin.txt`.
+- **Symbol:** the icon number is the `symbol` attribute of Conditions.
+- **Date and Last Updated:** off by default, as they change constantly. Enable them on the device page.
 - **Restarts:** sensors show their previous value until a new one arrives.
 - **Weather entity:** current conditions for Home Assistant's weather card. There is no forecast.
 - **Last Updated:** built from the `date` and `time` values, in Home Assistant's time zone.
@@ -51,7 +53,7 @@ Add the integration with the same topic prefix. The station ID is optional and i
 1. Take a Home Assistant backup.
 2. Set up this integration and check the values.
 3. Remove the Clientraw entry, and any `platform: clientraw` block in `configuration.yaml`, then restart.
-4. Rename the new sensors to the old entity IDs, so dashboards and history carry on. Wind chill IDs differ: Clientraw uses `wind_chill`, this uses `windchill`.
+4. Rename the new sensors to the old entity IDs, so dashboards and history carry on. Clientraw's Symbol sensor becomes the `symbol` attribute of Conditions. Wind chill IDs differ: Clientraw uses `wind_chill`, this uses `windchill`.
 
 Clientraw's 60 second average wind speed and daily apparent temperature maximum and minimum have no equivalent here.
 

@@ -60,8 +60,12 @@ _NO_STATE_CLASS = {
 }
 
 
+# These change all the time and would fill the activity log.
+_OFF_BY_DEFAULT = {"date", "last_updated"}
+
+
 def _state_class(key, kind):
-    if kind in ("text", "forecast", "symbol", "timestamp") or key in _NO_STATE_CLASS:
+    if kind in ("text", "forecast", "timestamp") or key in _NO_STATE_CLASS:
         return None
     if key in _TOTALS:
         return SensorStateClass.TOTAL_INCREASING
@@ -80,6 +84,7 @@ def _s(key, topic, name, icon, kind="number", unit=None):
             None if key in _NO_DEVICE_CLASS else _DEVICE_CLASSES.get(kind)
         ),
         state_class=_state_class(key, kind),
+        entity_registry_enabled_default=key not in _OFF_BY_DEFAULT,
     )
 
 
@@ -110,7 +115,6 @@ SENSORS = (
     _s("monthly_rain", "rain_month", "Monthly Rain", "weather-rainy", "rain"),
     _s("yearly_rain", "rain_year", "Yearly Rain", "weather-rainy", "rain"),
     _s("rain_rate", "rain_rate", "Rain Rate", "weather-rainy", "rain_rate"),
-    _s("symbol", "symbol", "Symbol", "triangle-outline", "symbol"),
     _s("forecast", "symbol", "Forecast", "card-text-outline", "forecast"),
     _s("conditions", "forecast", "Conditions", "weather-partly-cloudy", "text"),
     _s("windchill", "windchill", "Wind Chill", "snowflake-thermometer", "temperature"),
@@ -148,6 +152,9 @@ SENSORS = (
 
 _TOPICS = frozenset(d.topic for d in SENSORS)
 
+# Sensors an earlier version had. Symbol is now an attribute of Conditions.
+_RETIRED = {"symbol"}
+
 
 def _custom(topic: str) -> WDSensor:
     """A plain text sensor for a topic this integration does not know."""
@@ -184,8 +191,11 @@ async def async_setup_entry(
     for item in er.async_entries_for_config_entry(registry, entry.entry_id):
         if item.domain != "sensor":
             continue
-        # A plain text sensor whose topic is now supported gives up its ID.
-        if item.unique_id.startswith(start) and item.unique_id[len(start) :] in _TOPICS:
+        # A retired sensor, or a plain text one whose topic is now supported.
+        replaced = item.unique_id.startswith(start) and (
+            item.unique_id[len(start) :] in _TOPICS
+        )
+        if replaced or item.unique_id.removeprefix(f"{entry.entry_id}_") in _RETIRED:
             registry.async_remove(item.entity_id)
         else:
             known.add(item.unique_id)
@@ -210,6 +220,10 @@ async def async_setup_entry(
         # Weather Display sends the date on its own, ahead of the time.
         if topic == "date":
             seen["date"] = text
+        if topic == "symbol" and (number := parser.number(text)) is not None:
+            seen["symbol"] = int(number)
+            if conditions := entities.get("conditions"):
+                conditions.refresh()
         add([d for d in matching if d.key not in entities])
         for description in matching:
             entities[description.key].handle(text)
@@ -271,11 +285,26 @@ class WeatherDisplaySensor(RestoreSensor):
             return
         if state.state in ("unavailable", "unknown"):
             return
+        if self.entity_description.key == "conditions" and "symbol" in state.attributes:
+            self._seen.setdefault("symbol", state.attributes["symbol"])
         self._attr_native_value = data.native_value
         if data.native_unit_of_measurement:
             self._attr_native_unit_of_measurement = data.native_unit_of_measurement
         self._attr_available = True
         self._heard = time.monotonic()
+
+    @property
+    def extra_state_attributes(self) -> dict[str, int] | None:
+        """The icon number, shown on Conditions."""
+        if self.entity_description.key != "conditions" or "symbol" not in self._seen:
+            return None
+        return {"symbol": self._seen["symbol"]}
+
+    @callback
+    def refresh(self) -> None:
+        """Write the state again after an attribute changed."""
+        if self.hass is not None and self._attr_available:
+            self.async_write_ha_state()
 
     @callback
     def expire(self) -> None:
@@ -298,8 +327,6 @@ class WeatherDisplaySensor(RestoreSensor):
             value = parser.timestamp(self._seen.get("date"), text, dt_util.now())
         else:
             value = parser.number(text)
-            if kind == "symbol" and value is not None:
-                value = int(value)
             if kind == "rain_rate":
                 self._attr_native_unit_of_measurement = f"{self._seen.get('rain', 'mm')}/h"
             elif (found := parser.unit(text, kind)) is not None:
