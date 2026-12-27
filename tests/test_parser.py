@@ -42,6 +42,7 @@ template = (root / "weather-display/MQTTin.txt").read_text()
 topics = set(re.findall(r'_s\(\s*"\w+", "(\w+)"', source))
 # The icon number is an attribute, not a sensor.
 topics.add("symbol")
+topics.update(re.findall(r'"(\w+_time)": "\w+"', source))
 assert topics == set(re.findall(r"^wd/(\w+):", template, re.M))
 print("ok", len(topics), "topics")
 

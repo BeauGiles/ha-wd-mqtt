@@ -14,6 +14,10 @@ for topic, name in re.findall(r'_s\(\s*"\w+", "(\w+)", "([^"]+)"', source):
 
 # Symbol has no sensor of its own: it is an attribute of Conditions.
 names["symbol"] = ["Symbol"]
+# Record times are attributes, named after the sensor they belong to.
+keys = dict(re.findall(r'_s\(\s*"(\w+)", "\w+", "([^"]+)"', source))
+for topic, key in re.findall(r'"(\w+_time)": "(\w+)"', source):
+    names[topic] = [f"{keys[key]} Time"]
 
 rows = [
     {"topic": topic, "value": value, "name": " and ".join(names[topic])}

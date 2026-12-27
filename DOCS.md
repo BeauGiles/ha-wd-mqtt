@@ -41,6 +41,7 @@ Add the integration with the same topic prefix. The station ID is optional and i
 
 - **Stale data:** a value goes unavailable after 5 minutes without a message, for example when the weather PC is off or its line has been removed from `MQTTin.txt`.
 - **Symbol:** the icon number is the `symbol` attribute of Conditions.
+- **Record times:** when a high or low was set is the `time` attribute of that sensor.
 - **Date and Last Updated:** off by default, as they change constantly. Enable them on the device page.
 - **Receiving Data:** a diagnostic sensor that turns off after 5 minutes without a message, for outage notifications.
 - **Diagnostics:** on the integration entry, **Download diagnostics** saves the latest message on each topic, with the station ID and name removed.
@@ -140,9 +141,9 @@ Any other `wd/...` line becomes a plain text sensor.
 | Symbol | `wd/symbol` | `%iconnumber%` |
 | Wind Chill | `wd/windchill` | `%windch%` |
 | Today Min Wind Chill | `wd/min_windchill` | `%minwindch%` |
-| Minimum Wind Chill Time | `wd/min_windchill_time` | `%minwindcht%` |
+| Today Min Wind Chill Time | `wd/min_windchill_time` | `%minwindcht%` |
 | Today Max Wind Chill | `wd/max_windchill` | `%maxwindchill%` |
-| Maximum Wind Chill Time | `wd/max_windchill_time` | `%maxwindchillt%` |
+| Today Max Wind Chill Time | `wd/max_windchill_time` | `%maxwindchillt%` |
 | Feels Like | `wd/feels_like` | `%feelslikedp%` |
 | Wet Bulb | `wd/wet_bulb` | `%wetbulb%` |
 | Temperature Change Last Hour | `wd/temperature_change_hour` | `%tempchangehour%` |

@@ -119,19 +119,12 @@ SENSORS = (
     _s("conditions", "forecast", "Conditions", "weather-partly-cloudy", "text"),
     _s("wind_chill", "windchill", "Wind Chill", "snowflake-thermometer", "temperature"),
     _s("today_min_wind_chill", "min_windchill", "Today Min Wind Chill", "snowflake-thermometer", "temperature"),
-    _s("min_windchill_time", "min_windchill_time", "Minimum Wind Chill Time", "clock-outline", "text"),
     _s("today_max_wind_chill", "max_windchill", "Today Max Wind Chill", "snowflake-thermometer", "temperature"),
-    _s("max_windchill_time", "max_windchill_time", "Maximum Wind Chill Time", "clock-outline", "text"),
     _s("feels_like", "feels_like", "Feels Like", "thermometer", "temperature"),
     _s("wet_bulb", "wet_bulb", "Wet Bulb", "thermometer-water", "temperature"),
     _s("temperature_change_hour", "temperature_change_hour", "Temperature Change Last Hour", "thermometer-lines", "temperature"),
-    _s("max_temp_time", "max_temp_time", "Today Max Temperature Time", "clock-outline", "text"),
-    _s("min_temp_time", "min_temp_time", "Today Min Temperature Time", "clock-outline", "text"),
-    _s("max_gust_time", "max_gust_time", "Wind Gust Last Day Time", "clock-outline", "text"),
     _s("high_baro", "high_baro", "Today High Pressure", "gauge-full", "pressure"),
-    _s("high_baro_time", "high_baro_time", "Today High Pressure Time", "clock-outline", "text"),
     _s("low_baro", "low_baro", "Today Low Pressure", "gauge-low", "pressure"),
-    _s("low_baro_time", "low_baro_time", "Today Low Pressure Time", "clock-outline", "text"),
     _s("pressure_change_hour", "pressure_change_hour", "Pressure Change Last Hour", "trending-up", "pressure"),
     _s("pressure_trend", "pressure_trend", "Pressure Trend", "trending-up", "text"),
     _s("rain_hour", "rain_hour", "Hourly Rain", "weather-rainy", "rain"),
@@ -150,12 +143,26 @@ SENSORS = (
     _s("last_updated", "time", "Last Updated", "clock-outline", "timestamp"),
 )
 
-# "symbol" has no sensor of its own, but is not an unknown topic.
-_TOPICS = frozenset(d.topic for d in SENSORS) | {"symbol"}
+# Record time topics, shown as the "time" attribute of the sensor named here.
+_TIMES = {
+    "max_temp_time": "today_max_temperature",
+    "min_temp_time": "today_min_temperature",
+    "max_windchill_time": "today_max_wind_chill",
+    "min_windchill_time": "today_min_wind_chill",
+    "max_gust_time": "wind_gust_last_day",
+    "high_baro_time": "high_baro",
+    "low_baro_time": "low_baro",
+}
+
+# These topics have no sensor of their own, but are not unknown.
+_TOPICS = frozenset(d.topic for d in SENSORS) | {"symbol", *_TIMES}
 
 # Sensors an earlier version had. Symbol is now an attribute of Conditions, and
 # Forecast repeated it in words. Wind chill took Clientraw's names.
-_RETIRED = {"symbol", "forecast", "windchill", "min_windchill", "max_windchill"}
+# The record time sensors had their topic as their key.
+_RETIRED = {
+    "symbol", "forecast", "windchill", "min_windchill", "max_windchill", *_TIMES
+}
 
 
 def _custom(topic: str) -> WDSensor:
@@ -226,6 +233,10 @@ async def async_setup_entry(
             seen["symbol"] = int(number)
             if conditions := entities.get("conditions"):
                 conditions.refresh()
+        if key := _TIMES.get(topic):
+            seen[f"time:{key}"] = text
+            if value_sensor := entities.get(key):
+                value_sensor.refresh()
         add([d for d in matching if d.key not in entities])
         for description in matching:
             entities[description.key].handle(text)
@@ -289,6 +300,9 @@ class WeatherDisplaySensor(RestoreSensor):
             return
         if self.entity_description.key == "conditions" and "symbol" in state.attributes:
             self._seen.setdefault("symbol", state.attributes["symbol"])
+        if "time" in state.attributes:
+            key = f"time:{self.entity_description.key}"
+            self._seen.setdefault(key, state.attributes["time"])
         self._attr_native_value = data.native_value
         if data.native_unit_of_measurement:
             self._attr_native_unit_of_measurement = data.native_unit_of_measurement
@@ -296,11 +310,14 @@ class WeatherDisplaySensor(RestoreSensor):
         self._heard = time.monotonic()
 
     @property
-    def extra_state_attributes(self) -> dict[str, int] | None:
-        """The icon number, shown on Conditions."""
-        if self.entity_description.key != "conditions" or "symbol" not in self._seen:
-            return None
-        return {"symbol": self._seen["symbol"]}
+    def extra_state_attributes(self) -> dict[str, int | str] | None:
+        """The icon number on Conditions, or when a record was set."""
+        key = self.entity_description.key
+        if key == "conditions" and "symbol" in self._seen:
+            return {"symbol": self._seen["symbol"]}
+        if when := self._seen.get(f"time:{key}"):
+            return {"time": when}
+        return None
 
     @callback
     def refresh(self) -> None:
