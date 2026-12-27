@@ -354,16 +354,21 @@ function apply(text) {
     $("status").textContent = "That doesn't look like a clientraw.txt file.";
     return;
   }
-  let found = 0, missing = 0, unknown = 0;
+  let found = 0, missing = 0, unknown = 0, dark = false;
+  // A missing UV or solar sensor reads 0, which only means something in the middle of the day.
+  const hour = Number(fields[29]), midday = hour >= 10 && hour < 16;
   ROWS.forEach((row, i) => {
     const at = FIELDS[row.topic];
     boxes[i].parentElement.classList.toggle("unknown", at === undefined);
     if (at === undefined) { unknown++; return; }
-    boxes[i].checked = at < fields.length && !EMPTY.has(fields[at]);
+    const zero = (row.topic === "uv" || row.topic === "solar") && Number(fields[at]) === 0;
+    if (zero && !midday) { dark = true; return; }
+    boxes[i].checked = at < fields.length && !EMPTY.has(fields[at]) && !zero;
     boxes[i].checked ? found++ : missing++;
   });
   $("status").textContent = `Ticked ${found} values with data and unticked ${missing} without. ` +
-    `${unknown} faded values can't be checked from clientraw.txt, so they are unchanged.`;
+    `${unknown} faded values can't be checked from clientraw.txt, so they are unchanged.` +
+    (dark ? " UV or solar reads 0 outside 10:00 to 16:00, so load a midday file to check for the sensor." : "");
   update();
 }
 $("file").onchange = async () => {
