@@ -2,7 +2,7 @@
 
 ## Make your MQTTin.txt
 
-Use the [generator](docs/index.html) to choose values and a topic prefix (download the page and open it in a browser), or copy [the full file](weather-display/MQTTin.txt).
+Use the [generator](https://beaugiles.github.io/ha-wd-mqtt/docs/) to choose values and a topic prefix, or copy [the full file](weather-display/MQTTin.txt).
 
 ## Weather Display settings
 

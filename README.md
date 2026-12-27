@@ -2,7 +2,7 @@
 
 Home Assistant integration for [Weather Display](https://www.weather-display.com/) over MQTT. No YAML.
 
-See [DOCS.md](DOCS.md) for settings, troubleshooting and every value. [docs/index.html](docs/index.html) generates a custom `MQTTin.txt`.
+See [DOCS.md](DOCS.md) for settings, troubleshooting and every value. The [generator](https://beaugiles.github.io/ha-wd-mqtt/docs/) makes a custom `MQTTin.txt`.
 
 ## Setup
 
