@@ -10,6 +10,7 @@
   <a href="https://github.com/BeauGiles/ha-wd-mqtt/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/BeauGiles/ha-wd-mqtt/validate.yml?branch=main&label=checks" alt="Checks"></a>
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS custom repository"></a>
   <a href="#requirements"><img src="https://img.shields.io/badge/Home%20Assistant-2025.4%2B-41BDF5.svg" alt="Home Assistant 2025.4 or newer"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey.svg" alt="MIT license"></a>
 </p>
 
 ## Quick install
@@ -175,9 +176,15 @@ actions:
 
 More in [DOCS.md](DOCS.md#how-it-behaves).
 
-## Moving from Clientraw
+## Moving from another setup
 
-Coming from [pilotak/homeassistant-clientraw](https://github.com/pilotak/homeassistant-clientraw)? You can keep your entity IDs and history. Follow [Moving from the Clientraw integration](DOCS.md#moving-from-the-clientraw-integration).
+You can keep your history when you switch:
+
+- **Your own MQTT sensors**, from discovery or YAML: [Moving from MQTT sensors](DOCS.md#moving-from-mqtt-sensors)
+- **[pilotak/homeassistant-clientraw](https://github.com/pilotak/homeassistant-clientraw):** [Moving from the Clientraw integration](DOCS.md#moving-from-the-clientraw-integration)
+
+> [!WARNING]
+> WD MQTT records daily, monthly and yearly rain as running totals. If your old sensors didn't, Home Assistant changes their long-term statistics, and graphs of those three sensors stop showing the older values. Take a backup first, and read [Check statistics](DOCS.md#check-statistics).
 
 ## Help
 

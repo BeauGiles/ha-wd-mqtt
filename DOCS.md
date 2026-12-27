@@ -53,6 +53,44 @@ Add the integration with the same topic prefix. The station ID is optional and i
 - **Units:** rain, wind and pressure follow what Weather Display sends. Change the displayed unit in each sensor's settings.
 - **Statistics:** live readings record long-term statistics, as do today's high and low temperature, both gusts and yesterday's rain. Daily, monthly and yearly rain are running totals.
 
+## Moving from MQTT sensors
+
+For sensors you made yourself on the same `wd/...` topics, through MQTT discovery or `mqtt:` in `configuration.yaml`. Take a Home Assistant backup first. The examples use `sensor.cw1234_...`.
+
+Choose whether to keep your old entity IDs or take the new ones.
+
+### Keep your old entity IDs
+
+Nothing else needs editing.
+
+1. Set up WD MQTT alongside your old sensors and check the values.
+2. Note your old entity IDs, then [remove the old sensors](#remove-the-old-sensors).
+3. Give each new sensor the old entity ID. The log may say it cannot migrate history: the old history carries on under the old ID.
+
+### Take the new entity IDs
+
+Do this before adding your station. A new ID that already has history keeps that history instead of the old one, so if you've already tried WD MQTT, keep your old IDs.
+
+1. Rename each old sensor to the ID WD MQTT will use, such as `sensor.my_temperature` to `sensor.cw1234_temperature`. The end of each new ID is the sensor's name under [Values](#values) in lower case, such as `wind_speed` for Wind Speed. History and statistics move with the rename. A YAML sensor needs a `unique_id` before it can be renamed.
+2. [Remove the old sensors](#remove-the-old-sensors).
+3. Add your station, and check that no new entity ID ends in `_2`.
+4. Change the old IDs in your dashboards, automations and scripts. Home Assistant doesn't update them when you rename.
+
+Then [check statistics](#check-statistics).
+
+### Remove the old sensors
+
+- **YAML sensors:** delete them from `configuration.yaml`, restart, then delete any left over under **Settings > Devices & services > Entities**.
+- **Discovery sensors:** each has a retained message on a `homeassistant/sensor/.../config` topic. The **MQTT info** button on the device's page shows the topic. Clear it by publishing an empty retained message, under **Developer tools > Actions**:
+
+```yaml
+action: mqtt.publish
+data:
+  topic: homeassistant/sensor/your_sensor/config
+  payload: ""
+  retain: true
+```
+
 ## Moving from the Clientraw integration
 
 Renaming the new sensors to the Clientraw entity IDs keeps your dashboards, automations and history. The examples use `sensor.cw1234_...`; yours depend on the name in your Clientraw setup.
@@ -83,6 +121,7 @@ Open **Developer tools > Statistics**. Deleting removes that sensor's long-term 
 
 | Issue | What to do |
 |---|---|
+| Daily, Monthly or Yearly Rain: the mean type has changed | Home Assistant switches these to running totals by itself. Older values stay in the database, but graphs of these sensors no longer show them. Converting them means rewriting the statistics, so keep your backup |
 | Wind Degrees: the mean type has changed | It is now a compass angle. Delete the old statistics to start recording again, or ignore the issue to keep them |
 | Rain Rate: the unit has changed from `mm` to `mm/h` | Update the unit without converting the values |
 | An ID ending in `_2`, or a sensor you no longer have, has no state | Ignore it to keep the data |

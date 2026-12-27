@@ -1,3 +1,4 @@
 {
-  "name": "WD MQTT"
+  "name": "WD MQTT",
+  "homeassistant": "2025.4.0"
 }
