@@ -8,7 +8,9 @@ Home Assistant integration for [Weather Display](https://www.weather-display.com
 2. Add `https://github.com/BeauGiles/ha-wd-mqtt` to HACS as a custom integration, install it and restart Home Assistant.
 3. Settings > Devices & services > Add integration > **Weather Display MQTT**.
 
-If you enter a Citizen Weather (CWOP) station ID, entity IDs use it, such as `sensor.cw9313_temperature`.
+If you enter a Citizen Weather (CWOP) station ID, entity IDs use it, such as `sensor.cw1234_temperature`.
+
+To change the prefix, name, station ID or temperature unit later, open the integration's menu and choose **Reconfigure**. Existing entity IDs stay as they are.
 
 Sensors appear as their topics arrive. Any other `wd/...` line you add to `MQTTin.txt` becomes a plain text sensor. To use a prefix other than `wd`, change it in `MQTTin.txt` too.
 

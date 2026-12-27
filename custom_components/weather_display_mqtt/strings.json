@@ -8,7 +8,17 @@
           "prefix": "Topic prefix",
           "name": "Device name",
           "temperature_unit": "Temperature unit set in Weather Display",
-          "station_id": "Citizen Weather station ID, such as CW9313 (optional)"
+          "station_id": "Citizen Weather station ID, such as CW1234 (optional)"
+        }
+      },
+      "reconfigure": {
+        "title": "Weather Display MQTT",
+        "description": "Changing the station ID renames the device. Existing entity IDs stay as they are.",
+        "data": {
+          "prefix": "Topic prefix",
+          "name": "Device name",
+          "temperature_unit": "Temperature unit set in Weather Display",
+          "station_id": "Citizen Weather station ID, such as CW1234 (optional)"
         }
       }
     },
@@ -17,7 +27,8 @@
       "invalid_station_id": "Use letters and numbers only."
     },
     "abort": {
-      "already_configured": "That topic prefix is already set up."
+      "already_configured": "That topic prefix is already set up.",
+      "reconfigure_successful": "Settings updated."
     }
   }
 }
