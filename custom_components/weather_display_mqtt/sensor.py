@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from homeassistant.components import mqtt
 from homeassistant.components.sensor import (
+    SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
     SensorStateClass,
@@ -35,6 +36,35 @@ class WDSensor(SensorEntityDescription):
     kind: str = "number"
 
 
+# Types match the clientraw integration, so history carries over from it.
+_DEVICE_CLASSES = {
+    "temperature": SensorDeviceClass.TEMPERATURE,
+    "humidity": SensorDeviceClass.HUMIDITY,
+    "wind": SensorDeviceClass.WIND_SPEED,
+    "pressure": SensorDeviceClass.ATMOSPHERIC_PRESSURE,
+    "rain": SensorDeviceClass.PRECIPITATION,
+    "rain_rate": SensorDeviceClass.PRECIPITATION_INTENSITY,
+    "height": SensorDeviceClass.DISTANCE,
+    "solar": SensorDeviceClass.IRRADIANCE,
+}
+# A change or a rolling amount is not a reading or a running total.
+_NO_DEVICE_CLASS = {"temperature_change_hour", "rain_hour", "evapotranspiration"}
+_TOTALS = {"daily_rain", "monthly_rain", "yearly_rain"}
+_NO_STATE_CLASS = {
+    "today_max_temperature", "today_min_temperature", "max_humidity",
+    "min_humidity", "min_windchill", "max_windchill", "wind_gust_last_hour",
+    "wind_gust_last_day", "yesterday_rain", "wind_degrees",
+}
+
+
+def _state_class(key, kind):
+    if kind in ("text", "forecast", "symbol") or key in _NO_STATE_CLASS:
+        return None
+    if key in _TOTALS:
+        return SensorStateClass.TOTAL_INCREASING
+    return SensorStateClass.MEASUREMENT
+
+
 def _s(key, topic, name, icon, kind="number", unit=None):
     return WDSensor(
         key=key,
@@ -43,29 +73,29 @@ def _s(key, topic, name, icon, kind="number", unit=None):
         icon=f"mdi:{icon}",
         kind=kind,
         native_unit_of_measurement=unit,
-        state_class=(
-            None if kind in ("text", "forecast", "symbol")
-            else SensorStateClass.MEASUREMENT
+        device_class=(
+            None if key in _NO_DEVICE_CLASS else _DEVICE_CLASSES.get(kind)
         ),
+        state_class=_state_class(key, kind),
     )
 
 
 SENSORS = (
     _s("temperature", "temp", "Temperature", "thermometer", "temperature"),
     # %apparenttempc% and %cloudheightmeters% are always metric.
-    _s("apparent_temperature", "apparent", "Apparent Temperature", "thermometer", unit="°C"),
+    _s("apparent_temperature", "apparent", "Apparent Temperature", "thermometer", "temperature", "°C"),
     _s("dewpoint", "dewpoint", "Dew Point", "weather-fog", "temperature"),
     _s("heat_index", "heatindex", "Heat Index", "thermometer", "temperature"),
     _s("humidex", "humidex", "Humidex", "thermometer", "temperature"),
     _s("indoor_temperature", "indoor_temp", "Indoor Temperature", "thermometer", "temperature"),
     _s("today_max_temperature", "max_temp", "Today Max Temperature", "thermometer", "temperature"),
     _s("today_min_temperature", "min_temp", "Today Min Temperature", "thermometer", "temperature"),
-    _s("humidity", "humidity", "Humidity", "water-percent", unit="%"),
-    _s("indoor_humidity", "indoor_hum", "Indoor Humidity", "water-percent", unit="%"),
+    _s("humidity", "humidity", "Humidity", "water-percent", "humidity", "%"),
+    _s("indoor_humidity", "indoor_hum", "Indoor Humidity", "water-percent", "humidity", "%"),
     _s("pressure", "baro", "Pressure", "trending-up", "pressure"),
-    _s("cloud_height", "cloud_height", "Cloud Height", "cloud-outline", unit="m"),
+    _s("cloud_height", "cloud_height", "Cloud Height", "cloud-outline", "height", "m"),
     _s("uv_index", "uv", "UV Index", "white-balance-sunny", unit="UV index"),
-    _s("vp_solar", "solar", "VP Solar", "solar-power", unit="W/m²"),
+    _s("vp_solar", "solar", "VP Solar", "solar-power", "solar", "W/m²"),
     _s("wind_speed", "wind_speed", "Wind Speed", "weather-windy-variant", "wind"),
     _s("10_min_avg_wind_speed", "wind_avg10", "10 Min Avg Wind Speed", "weather-windy-variant", "wind"),
     _s("wind_degrees", "wind_dir_deg", "Wind Degrees", "subdirectory-arrow-right", unit="°"),
@@ -106,6 +136,11 @@ SENSORS = (
     _s("moonset", "moonset", "Moonset", "moon-waning-crescent", "text"),
     _s("moon_phase", "moon_phase", "Moon Phase", "moon-full", "number", unit="%"),
     _s("moon_age", "moon_age", "Moon Age", "moon-new", "number", unit="d"),
+    _s("max_humidity", "max_hum", "Max Humidity", "water-percent", "humidity", "%"),
+    _s("min_humidity", "min_hum", "Min Humidity", "water-percent", "humidity", "%"),
+    _s("station", "station", "Station", "home-thermometer-outline", "text"),
+    _s("date", "date", "Date", "calendar", "text"),
+    _s("last_updated", "time", "Last Updated", "clock-outline", "text"),
 )
 
 _TOPICS = frozenset(d.topic for d in SENSORS)
@@ -204,10 +239,10 @@ class WeatherDisplaySensor(SensorEntity):
             "temperature": entry.data[CONF_TEMPERATURE_UNIT],
             "wind": "km/h",
             "rain": "mm",
-            "rain_rate": "mm",
+            "rain_rate": "mm/h",
             "pressure": "hPa",
         }.get(kind)
-        if default:
+        if default and not description.native_unit_of_measurement:
             self._attr_native_unit_of_measurement = default
 
     @callback
@@ -223,7 +258,7 @@ class WeatherDisplaySensor(SensorEntity):
             if kind == "symbol" and value is not None:
                 value = int(value)
             if kind == "rain_rate":
-                self._attr_native_unit_of_measurement = self._seen.get("rain", "mm")
+                self._attr_native_unit_of_measurement = f"{self._seen.get('rain', 'mm')}/h"
             elif (found := parser.unit(text, kind)) is not None:
                 self._attr_native_unit_of_measurement = found
         self._attr_native_value = value

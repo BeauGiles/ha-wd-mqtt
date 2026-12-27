@@ -51,3 +51,8 @@ wd/moonrise:{ %moonrise% }
 wd/moonset:{ %moonset% }
 wd/moon_phase:{ %moonphase% }
 wd/moon_age:{ %moonage% }
+wd/max_hum:{ %highhum% }
+wd/min_hum:{ %lowhum% }
+wd/station:{ %stationname% }
+wd/date:{ %date% }
+wd/time:{ %time% }

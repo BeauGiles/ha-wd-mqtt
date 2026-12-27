@@ -16,7 +16,7 @@ To change the prefix, name, station ID or temperature unit later, open the integ
 
 Sensors appear as their topics arrive. Any other `wd/...` line you add to `MQTTin.txt` becomes a plain text sensor. To use a prefix other than `wd`, change it in `MQTTin.txt` too.
 
-Wind, rain and pressure units are read from the payload when Weather Display sends them. Otherwise they are km/h, mm and hPa.
+Wind, rain and pressure units are read from the payload when Weather Display sends them. Otherwise they are km/h, mm and hPa. Rain rate is per hour (mm/h).
 
 ## Moving from MQTT discovery sensors
 

@@ -97,4 +97,9 @@ Any other `wd/...` line becomes a plain text sensor.
 | Moonset | `wd/moonset` | `%moonset%` |
 | Moon Phase | `wd/moon_phase` | `%moonphase%` |
 | Moon Age | `wd/moon_age` | `%moonage%` |
+| Max Humidity | `wd/max_hum` | `%highhum%` |
+| Min Humidity | `wd/min_hum` | `%lowhum%` |
+| Station | `wd/station` | `%stationname%` |
+| Date | `wd/date` | `%date%` |
+| Last Updated | `wd/time` | `%time%` |
 <!-- END GENERATED -->
