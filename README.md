@@ -2,6 +2,8 @@
 
 Home Assistant integration for [Weather Display](https://www.weather-display.com/) over MQTT. No YAML.
 
+See [DOCS.md](DOCS.md) for settings, troubleshooting and every value. [docs/index.html](docs/index.html) generates a custom `MQTTin.txt`.
+
 ## Setup
 
 1. Copy `weather-display/MQTTin.txt` into the Weather Display folder, and point Weather Display's MQTT settings (Setup > Advance/Misc Settings > LED Sign/MQTT) at your Home Assistant broker.

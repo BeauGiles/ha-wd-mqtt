@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather Display MQTTin.txt generator</title>
+<style>
+:root { color-scheme: light dark; }
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 60rem; margin: 0 auto; padding: 1.5rem; }
+#list { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .1rem 1rem; }
+textarea { width: 100%; box-sizing: border-box; font: 13px/1.4 ui-monospace, monospace; }
+input[type=text] { font: inherit; padding: .2rem .4rem; }
+button { font: inherit; padding: .3rem .9rem; margin-right: .5rem; }
+#error { color: #c0392b; }
+</style>
+</head>
+<body>
+<h1>MQTTin.txt generator</h1>
+<p>For <a href="https://github.com/BeauGiles/ha-wd-mqtt">Weather Display MQTT</a>. Everything stays in your browser.</p>
+<p><label>Topic prefix <input type="text" id="prefix" value="wd"></label> <span id="error" role="alert"></span></p>
+<p><button id="all">Select all</button><button id="none">Select none</button></p>
+<div id="list"></div>
+<h2>MQTTin.txt</h2>
+<p><button id="download">Download</button><button id="copy">Copy</button> <span id="count"></span></p>
+<textarea id="output" rows="20" readonly aria-label="MQTTin.txt contents"></textarea>
+<p>Save it in Weather Display's clientraw folder.</p>
+<script>
+/* BEGIN GENERATED */
+const ROWS = [
+ {
+  "topic": "apparent",
+  "value": "{%apparenttempc% }",
+  "name": "Apparent Temperature"
+ },
+ {
+  "topic": "temp",
+  "value": "{ %tempnounits% }",
+  "name": "Temperature"
+ },
+ {
+  "topic": "humidity",
+  "value": "{ %hum% }",
+  "name": "Humidity"
+ },
+ {
+  "topic": "baro",
+  "value": "{ %baro% }",
+  "name": "Pressure"
+ },
+ {
+  "topic": "dewpoint",
+  "value": "{ %dew% }",
+  "name": "Dew Point"
+ },
+ {
+  "topic": "heatindex",
+  "value": "{ %heati% }",
+  "name": "Heat Index"
+ },
+ {
+  "topic": "humidex",
+  "value": "{ %humidexcelsius% }",
+  "name": "Humidex"
+ },
+ {
+  "topic": "indoor_temp",
+  "value": "{ %indoortemp% }",
+  "name": "Indoor Temperature"
+ },
+ {
+  "topic": "indoor_hum",
+  "value": "{ %indoorhum% }",
+  "name": "Indoor Humidity"
+ },
+ {
+  "topic": "max_temp",
+  "value": "{ %maxtempnodp% }",
+  "name": "Today Max Temperature"
+ },
+ {
+  "topic": "min_temp",
+  "value": "{ %mintempnodp% }",
+  "name": "Today Min Temperature"
+ },
+ {
+  "topic": "cloud_height",
+  "value": "{ %cloudheightmeters% }",
+  "name": "Cloud Height"
+ },
+ {
+  "topic": "uv",
+  "value": "{ %VPuv% }",
+  "name": "UV Index"
+ },
+ {
+  "topic": "solar",
+  "value": "{ %VPsolar% }",
+  "name": "VP Solar"
+ },
+ {
+  "topic": "wind_speed",
+  "value": "{ %avgspd% }",
+  "name": "Wind Speed"
+ },
+ {
+  "topic": "wind_avg10",
+  "value": "{ %avtenminutewind% }",
+  "name": "10 Min Avg Wind Speed"
+ },
+ {
+  "topic": "wind_dir_deg",
+  "value": "{ %dirdeg% }",
+  "name": "Wind Degrees"
+ },
+ {
+  "topic": "wind_dir_label",
+  "value": "{ %dirlabel% }",
+  "name": "Wind Direction"
+ },
+ {
+  "topic": "gust_day",
+  "value": "{ %maxgst% }",
+  "name": "Wind Gust Last Day"
+ },
+ {
+  "topic": "gust_hour",
+  "value": "{ %maxgsthr% }",
+  "name": "Wind Gust Last Hour"
+ },
+ {
+  "topic": "rain_day",
+  "value": "{ %dayrn% }",
+  "name": "Daily Rain"
+ },
+ {
+  "topic": "rain_month",
+  "value": "{ %monthrn% }",
+  "name": "Monthly Rain"
+ },
+ {
+  "topic": "rain_year",
+  "value": "{ %yearrn% }",
+  "name": "Yearly Rain"
+ },
+ {
+  "topic": "rain_yesterday",
+  "value": "{ %yesterdayrain% }",
+  "name": "Yesterday Rain"
+ },
+ {
+  "topic": "rain_rate",
+  "value": "{ %currentrainratehr% }",
+  "name": "Rain Rate"
+ },
+ {
+  "topic": "forecast",
+  "value": "{ %weathercond% }",
+  "name": "Conditions"
+ },
+ {
+  "topic": "symbol",
+  "value": "{ %iconnumber% }",
+  "name": "Symbol and Forecast"
+ },
+ {
+  "topic": "windchill",
+  "value": "{ %windch% }",
+  "name": "Wind Chill"
+ },
+ {
+  "topic": "min_windchill",
+  "value": "{ %minwindch% }",
+  "name": "Minimum Wind Chill"
+ },
+ {
+  "topic": "min_windchill_time",
+  "value": "{ %minwindcht% }",
+  "name": "Minimum Wind Chill Time"
+ },
+ {
+  "topic": "max_windchill",
+  "value": "{ %maxwindchill% }",
+  "name": "Maximum Wind Chill"
+ },
+ {
+  "topic": "max_windchill_time",
+  "value": "{ %maxwindchillt% }",
+  "name": "Maximum Wind Chill Time"
+ },
+ {
+  "topic": "feels_like",
+  "value": "{ %feelslikedp% }",
+  "name": "Feels Like"
+ },
+ {
+  "topic": "wet_bulb",
+  "value": "{ %wetbulb% }",
+  "name": "Wet Bulb"
+ },
+ {
+  "topic": "temperature_change_hour",
+  "value": "{ %tempchangehour% }",
+  "name": "Temperature Change Last Hour"
+ },
+ {
+  "topic": "max_temp_time",
+  "value": "{ %maxtempt% }",
+  "name": "Today Max Temperature Time"
+ },
+ {
+  "topic": "min_temp_time",
+  "value": "{ %mintempt% }",
+  "name": "Today Min Temperature Time"
+ },
+ {
+  "topic": "max_gust_time",
+  "value": "{ %maxgstt% }",
+  "name": "Wind Gust Last Day Time"
+ },
+ {
+  "topic": "high_baro",
+  "value": "{ %highbaro% }",
+  "name": "Today High Pressure"
+ },
+ {
+  "topic": "high_baro_time",
+  "value": "{ %highbarot% }",
+  "name": "Today High Pressure Time"
+ },
+ {
+  "topic": "low_baro",
+  "value": "{ %lowbaro% }",
+  "name": "Today Low Pressure"
+ },
+ {
+  "topic": "low_baro_time",
+  "value": "{ %lowbarot% }",
+  "name": "Today Low Pressure Time"
+ },
+ {
+  "topic": "pressure_change_hour",
+  "value": "{ %trend% }",
+  "name": "Pressure Change Last Hour"
+ },
+ {
+  "topic": "pressure_trend",
+  "value": "{ %pressuretrendname% }",
+  "name": "Pressure Trend"
+ },
+ {
+  "topic": "rain_hour",
+  "value": "{ %hourrn% }",
+  "name": "Hourly Rain"
+ },
+ {
+  "topic": "evapotranspiration",
+  "value": "{ %VPet% }",
+  "name": "Daily Evapotranspiration"
+ },
+ {
+  "topic": "cloud_cover",
+  "value": "{ %Currentsolardescription% }",
+  "name": "Cloud Cover"
+ },
+ {
+  "topic": "sunrise",
+  "value": "{ %sunrise% }",
+  "name": "Sunrise"
+ },
+ {
+  "topic": "sunset",
+  "value": "{ %sunset% }",
+  "name": "Sunset"
+ },
+ {
+  "topic": "moonrise",
+  "value": "{ %moonrise% }",
+  "name": "Moonrise"
+ },
+ {
+  "topic": "moonset",
+  "value": "{ %moonset% }",
+  "name": "Moonset"
+ },
+ {
+  "topic": "moon_phase",
+  "value": "{ %moonphase% }",
+  "name": "Moon Phase"
+ },
+ {
+  "topic": "moon_age",
+  "value": "{ %moonage% }",
+  "name": "Moon Age"
+ }
+];
+/* END GENERATED */
+const $ = id => document.getElementById(id);
+for (const row of ROWS) {
+  const label = document.createElement("label");
+  const box = document.createElement("input");
+  box.type = "checkbox"; box.checked = true; box.value = row.topic;
+  label.append(box, " " + row.name);
+  $("list").append(label);
+}
+const boxes = [...$("list").querySelectorAll("input")];
+function update() {
+  const prefix = $("prefix").value.trim().replace(/^\/+|\/+$/g, "");
+  const bad = !prefix || /[+#:{}\s]/.test(prefix);
+  const chosen = ROWS.filter((_, i) => boxes[i].checked);
+  $("error").textContent = bad ? "Enter a prefix without spaces, +, #, : or braces." : "";
+  $("output").value = bad ? "" : chosen.map(r => `${prefix}/${r.topic}:${r.value}\n`).join("");
+  $("count").textContent = bad ? "" : `${chosen.length} values`;
+  $("download").disabled = $("copy").disabled = bad || !chosen.length;
+}
+document.addEventListener("input", update);
+for (const [id, on] of [["all", true], ["none", false]])
+  $(id).onclick = () => { boxes.forEach(b => b.checked = on); update(); };
+$("download").onclick = () => {
+  const a = document.createElement("a");
+  // Windows line endings: the file is edited on the Weather Display PC.
+  a.href = URL.createObjectURL(new Blob([$("output").value.replace(/\n/g, "\r\n")], {type: "text/plain"}));
+  a.download = "MQTTin.txt";
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+$("copy").onclick = () => navigator.clipboard.writeText($("output").value);
+update();
+</script>
+</body>
+</html>

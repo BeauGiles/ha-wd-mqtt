@@ -43,3 +43,13 @@ template = (root / "weather-display/MQTTin.txt").read_text()
 topics = set(re.findall(r'_s\(\s*"\w+", "(\w+)"', source))
 assert topics == set(re.findall(r"^wd/(\w+):", template, re.M))
 print("ok", len(topics), "topics")
+
+# DOCS.md and the generator are up to date.
+import subprocess
+import sys
+
+docs = [root / "DOCS.md", root / "docs/index.html"]
+before = [f.read_text() for f in docs]
+subprocess.run([sys.executable, root / "scripts/build_docs.py"], check=True)
+assert before == [f.read_text() for f in docs], "run scripts/build_docs.py"
+print("docs ok")
