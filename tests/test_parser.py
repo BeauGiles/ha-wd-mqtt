@@ -34,4 +34,12 @@ assert num("wd{ 41.1°F }", "temperature") == (41.1, "°F")
 assert p.unwrap("wd{ }") is None
 assert p.unwrap("wd{ %unknown% }") is None
 assert p.unwrap("12") is None
-print("ok")
+# Every line in MQTTin.txt has a named sensor, and the reverse.
+import re
+
+root = Path(__file__).parents[1]
+source = (root / "custom_components/weather_display_mqtt/sensor.py").read_text()
+template = (root / "weather-display/MQTTin.txt").read_text()
+topics = set(re.findall(r'_s\(\s*"\w+", "(\w+)"', source))
+assert topics == set(re.findall(r"^wd/(\w+):", template, re.M))
+print("ok", len(topics), "topics")

@@ -16,9 +16,15 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util import slugify
 
 from . import parser
-from .const import CONF_PREFIX, CONF_TEMPERATURE_UNIT, DOMAIN
+from .const import (
+    CONF_PREFIX,
+    CONF_STATION_ID,
+    CONF_TEMPERATURE_UNIT,
+    DOMAIN,
+)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -74,7 +80,46 @@ SENSORS = (
     _s("symbol", "symbol", "Symbol", "triangle-outline", "symbol"),
     _s("forecast", "symbol", "Forecast", "card-text-outline", "forecast"),
     _s("conditions", "forecast", "Conditions", "weather-partly-cloudy", "text"),
+    _s("windchill", "windchill", "Wind Chill", "snowflake-thermometer", "temperature"),
+    _s("min_windchill", "min_windchill", "Minimum Wind Chill", "snowflake-thermometer", "temperature"),
+    _s("min_windchill_time", "min_windchill_time", "Minimum Wind Chill Time", "clock-outline", "text"),
+    _s("max_windchill", "max_windchill", "Maximum Wind Chill", "snowflake-thermometer", "temperature"),
+    _s("max_windchill_time", "max_windchill_time", "Maximum Wind Chill Time", "clock-outline", "text"),
+    _s("feels_like", "feels_like", "Feels Like", "thermometer", "temperature"),
+    _s("wet_bulb", "wet_bulb", "Wet Bulb", "thermometer-water", "temperature"),
+    _s("temperature_change_hour", "temperature_change_hour", "Temperature Change Last Hour", "thermometer-lines", "temperature"),
+    _s("max_temp_time", "max_temp_time", "Today Max Temperature Time", "clock-outline", "text"),
+    _s("min_temp_time", "min_temp_time", "Today Min Temperature Time", "clock-outline", "text"),
+    _s("max_gust_time", "max_gust_time", "Wind Gust Last Day Time", "clock-outline", "text"),
+    _s("high_baro", "high_baro", "Today High Pressure", "gauge-full", "pressure"),
+    _s("high_baro_time", "high_baro_time", "Today High Pressure Time", "clock-outline", "text"),
+    _s("low_baro", "low_baro", "Today Low Pressure", "gauge-low", "pressure"),
+    _s("low_baro_time", "low_baro_time", "Today Low Pressure Time", "clock-outline", "text"),
+    _s("pressure_change_hour", "pressure_change_hour", "Pressure Change Last Hour", "trending-up", "pressure"),
+    _s("pressure_trend", "pressure_trend", "Pressure Trend", "trending-up", "text"),
+    _s("rain_hour", "rain_hour", "Hourly Rain", "weather-rainy", "rain"),
+    _s("evapotranspiration", "evapotranspiration", "Daily Evapotranspiration", "water-thermometer", "rain"),
+    _s("cloud_cover", "cloud_cover", "Cloud Cover", "weather-cloudy", "text"),
+    _s("sunrise", "sunrise", "Sunrise", "weather-sunset-up", "text"),
+    _s("sunset", "sunset", "Sunset", "weather-sunset-down", "text"),
+    _s("moonrise", "moonrise", "Moonrise", "moon-waxing-crescent", "text"),
+    _s("moonset", "moonset", "Moonset", "moon-waning-crescent", "text"),
+    _s("moon_phase", "moon_phase", "Moon Phase", "moon-full", "number", unit="%"),
+    _s("moon_age", "moon_age", "Moon Age", "moon-new", "number", unit="d"),
 )
+
+_TOPICS = frozenset(d.topic for d in SENSORS)
+
+
+def _custom(topic: str) -> WDSensor:
+    """A plain text sensor for a topic this integration does not know."""
+    return _s(
+        f"custom_{topic}",
+        topic,
+        topic.replace("_", " ").replace("/", " ").title(),
+        "weather-cloudy-arrow-right",
+        "text",
+    )
 
 
 async def async_setup_entry(
@@ -101,15 +146,21 @@ async def async_setup_entry(
             er.async_get(hass), entry.entry_id
         )
     }
-    add([d for d in SENSORS if f"{entry.entry_id}_{d.key}" in known])
+    restored = [d for d in SENSORS if f"{entry.entry_id}_{d.key}" in known]
+    start = f"{entry.entry_id}_custom_"
+    restored += [_custom(u[len(start) :]) for u in known if u.startswith(start)]
+    add(restored)
 
     @callback
     def received(msg: mqtt.ReceiveMessage) -> None:
         topic = msg.topic[len(prefix) + 1 :]
-        matching = [d for d in SENSORS if d.topic == topic]
         text = parser.unwrap(msg.payload)
-        if not matching or text is None:
+        if not topic or text is None:
             return
+        if topic in _TOPICS:
+            matching = [d for d in SENSORS if d.topic == topic]
+        else:
+            matching = [_custom(topic)]
         # Only rain topics: pressure in inches also reads "in.".
         is_rain = any(d.kind == "rain" for d in matching)
         if is_rain and (rain := parser.unit(text, "rain")) is not None:
@@ -137,10 +188,16 @@ class WeatherDisplaySensor(SensorEntity):
         self._seen = seen
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
         self._attr_available = False
+        station = entry.data.get(CONF_STATION_ID)
+        if station:
+            name_key = description.key.removeprefix("custom_")
+            # Only a suggestion: HA keeps an existing ID and avoids clashes.
+            self.entity_id = f"sensor.{station.lower()}_{slugify(name_key)}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             manufacturer="Weather Display",
             name=entry.data[CONF_NAME],
+            serial_number=entry.data.get(CONF_STATION_ID) or None,
         )
         kind = description.kind
         default = {
@@ -158,7 +215,7 @@ class WeatherDisplaySensor(SensorEntity):
         """Store a new value."""
         kind = self.entity_description.kind
         if kind == "text":
-            value = text
+            value = text[:255]
         elif kind == "forecast":
             value = parser.forecast(text)
         else:

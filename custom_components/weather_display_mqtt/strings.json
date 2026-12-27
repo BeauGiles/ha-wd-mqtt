@@ -7,12 +7,14 @@
         "data": {
           "prefix": "Topic prefix",
           "name": "Device name",
-          "temperature_unit": "Temperature unit set in Weather Display"
+          "temperature_unit": "Temperature unit set in Weather Display",
+          "station_id": "Citizen Weather station ID, such as CW9313 (optional)"
         }
       }
     },
     "error": {
-      "invalid_prefix": "Enter a prefix without + or #."
+      "invalid_prefix": "Enter a prefix without + or #.",
+      "invalid_station_id": "Use letters and numbers only."
     },
     "abort": {
       "already_configured": "That topic prefix is already set up."

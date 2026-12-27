@@ -11,6 +11,7 @@ from homeassistant.const import CONF_NAME
 
 from .const import (
     CONF_PREFIX,
+    CONF_STATION_ID,
     CONF_TEMPERATURE_UNIT,
     DEFAULT_NAME,
     DEFAULT_PREFIX,
@@ -19,7 +20,7 @@ from .const import (
 
 
 class WeatherDisplayConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Ask for the topic prefix, device name and temperature unit."""
+    """Ask for the prefix, name, station ID and temperature unit."""
 
     VERSION = 1
 
@@ -30,14 +31,21 @@ class WeatherDisplayConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             prefix = user_input[CONF_PREFIX].strip().strip("/")
+            station = user_input.get(CONF_STATION_ID, "").strip().upper()
+            if station and not (station.isascii() and station.isalnum()):
+                errors[CONF_STATION_ID] = "invalid_station_id"
             if not prefix or "+" in prefix or "#" in prefix:
                 errors[CONF_PREFIX] = "invalid_prefix"
-            else:
+            if not errors:
                 await self.async_set_unique_id(prefix)
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
                     title=user_input[CONF_NAME],
-                    data={**user_input, CONF_PREFIX: prefix},
+                    data={
+                        **user_input,
+                        CONF_PREFIX: prefix,
+                        CONF_STATION_ID: station,
+                    },
                 )
 
         return self.async_show_form(
@@ -46,6 +54,7 @@ class WeatherDisplayConfigFlow(ConfigFlow, domain=DOMAIN):
                 {
                     vol.Required(CONF_PREFIX, default=DEFAULT_PREFIX): str,
                     vol.Required(CONF_NAME, default=DEFAULT_NAME): str,
+                    vol.Optional(CONF_STATION_ID): str,
                     vol.Required(CONF_TEMPERATURE_UNIT, default="°C"): vol.In(
                         ["°C", "°F"]
                     ),
