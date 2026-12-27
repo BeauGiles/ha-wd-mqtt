@@ -2,7 +2,7 @@
 
 Home Assistant integration for [Weather Display](https://www.weather-display.com/) over MQTT. No YAML.
 
-See [DOCS.md](DOCS.md) for settings, troubleshooting and every value. The [generator](https://beaugiles.github.io/ha-wd-mqtt/docs/) makes a custom `MQTTin.txt`.
+See [DOCS.md](DOCS.md) for settings, troubleshooting and every value. The [generator](https://beaugiles.github.io/ha-wd-mqtt/) makes a custom `MQTTin.txt`.
 
 Sensors go unavailable when data stops, keep their values across restarts, and come with a weather entity for the weather card.
 

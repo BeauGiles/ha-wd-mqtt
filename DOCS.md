@@ -2,7 +2,7 @@
 
 ## Make your MQTTin.txt
 
-Use the [generator](https://beaugiles.github.io/ha-wd-mqtt/docs/) to choose values and a topic prefix, or copy [the full file](weather-display/MQTTin.txt).
+Use the [generator](https://beaugiles.github.io/ha-wd-mqtt/) to choose values and a topic prefix, or copy [the full file](weather-display/MQTTin.txt).
 
 It starts with the common values ticked. **Default** returns to that set and **Select all** adds the less common ones.
 
@@ -42,6 +42,8 @@ Add the integration with the same topic prefix. The station ID is optional and i
 - **Stale data:** a value goes unavailable after 5 minutes without a message, for example when the weather PC is off or its line has been removed from `MQTTin.txt`.
 - **Symbol:** the icon number is the `symbol` attribute of Conditions.
 - **Date and Last Updated:** off by default, as they change constantly. Enable them on the device page.
+- **Receiving Data:** a diagnostic sensor that turns off after 5 minutes without a message, for outage notifications.
+- **Diagnostics:** on the integration entry, **Download diagnostics** saves the latest message on each topic, with the station ID and name removed.
 - **Restarts:** sensors show their previous value until a new one arrives.
 - **Weather entity:** current conditions for Home Assistant's weather card. There is no forecast.
 - **Last Updated:** built from the `date` and `time` values, in Home Assistant's time zone.
@@ -53,7 +55,7 @@ Add the integration with the same topic prefix. The station ID is optional and i
 1. Take a Home Assistant backup.
 2. Set up this integration and check the values.
 3. Remove the Clientraw entry, and any `platform: clientraw` block in `configuration.yaml`, then restart.
-4. Rename the new sensors to the old entity IDs, so dashboards and history carry on. Clientraw's Symbol sensor becomes the `symbol` attribute of Conditions, and its Forecast sensor has no replacement: use Conditions or the weather entity. Wind chill IDs differ: Clientraw uses `wind_chill`, this uses `windchill`.
+4. Rename the new sensors to the old entity IDs, so dashboards and history carry on. Clientraw's Symbol sensor becomes the `symbol` attribute of Conditions, and its Forecast sensor has no replacement: use Conditions or the weather entity.
 
 Clientraw's 60 second average wind speed and daily apparent temperature maximum and minimum have no equivalent here.
 
@@ -137,9 +139,9 @@ Any other `wd/...` line becomes a plain text sensor.
 | Conditions | `wd/forecast` | `%weathercond%` |
 | Symbol | `wd/symbol` | `%iconnumber%` |
 | Wind Chill | `wd/windchill` | `%windch%` |
-| Minimum Wind Chill | `wd/min_windchill` | `%minwindch%` |
+| Today Min Wind Chill | `wd/min_windchill` | `%minwindch%` |
 | Minimum Wind Chill Time | `wd/min_windchill_time` | `%minwindcht%` |
-| Maximum Wind Chill | `wd/max_windchill` | `%maxwindchill%` |
+| Today Max Wind Chill | `wd/max_windchill` | `%maxwindchill%` |
 | Maximum Wind Chill Time | `wd/max_windchill_time` | `%maxwindchillt%` |
 | Feels Like | `wd/feels_like` | `%feelslikedp%` |
 | Wet Bulb | `wd/wet_bulb` | `%wetbulb%` |

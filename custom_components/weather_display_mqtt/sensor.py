@@ -55,7 +55,8 @@ _NO_DEVICE_CLASS = {"temperature_change_hour", "rain_hour", "evapotranspiration"
 _TOTALS = {"daily_rain", "monthly_rain", "yearly_rain"}
 _NO_STATE_CLASS = {
     "today_max_temperature", "today_min_temperature", "max_humidity",
-    "min_humidity", "min_windchill", "max_windchill", "wind_gust_last_hour",
+    "min_humidity", "today_min_wind_chill", "today_max_wind_chill",
+    "wind_gust_last_hour",
     "wind_gust_last_day", "yesterday_rain", "wind_degrees",
 }
 
@@ -116,10 +117,10 @@ SENSORS = (
     _s("yearly_rain", "rain_year", "Yearly Rain", "weather-rainy", "rain"),
     _s("rain_rate", "rain_rate", "Rain Rate", "weather-rainy", "rain_rate"),
     _s("conditions", "forecast", "Conditions", "weather-partly-cloudy", "text"),
-    _s("windchill", "windchill", "Wind Chill", "snowflake-thermometer", "temperature"),
-    _s("min_windchill", "min_windchill", "Minimum Wind Chill", "snowflake-thermometer", "temperature"),
+    _s("wind_chill", "windchill", "Wind Chill", "snowflake-thermometer", "temperature"),
+    _s("today_min_wind_chill", "min_windchill", "Today Min Wind Chill", "snowflake-thermometer", "temperature"),
     _s("min_windchill_time", "min_windchill_time", "Minimum Wind Chill Time", "clock-outline", "text"),
-    _s("max_windchill", "max_windchill", "Maximum Wind Chill", "snowflake-thermometer", "temperature"),
+    _s("today_max_wind_chill", "max_windchill", "Today Max Wind Chill", "snowflake-thermometer", "temperature"),
     _s("max_windchill_time", "max_windchill_time", "Maximum Wind Chill Time", "clock-outline", "text"),
     _s("feels_like", "feels_like", "Feels Like", "thermometer", "temperature"),
     _s("wet_bulb", "wet_bulb", "Wet Bulb", "thermometer-water", "temperature"),
@@ -153,8 +154,8 @@ SENSORS = (
 _TOPICS = frozenset(d.topic for d in SENSORS) | {"symbol"}
 
 # Sensors an earlier version had. Symbol is now an attribute of Conditions, and
-# Forecast repeated it in words.
-_RETIRED = {"symbol", "forecast"}
+# Forecast repeated it in words. Wind chill took Clientraw's names.
+_RETIRED = {"symbol", "forecast", "windchill", "min_windchill", "max_windchill"}
 
 
 def _custom(topic: str) -> WDSensor:
