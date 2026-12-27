@@ -1,6 +1,11 @@
 name: Validate
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  schedule:
+    # Weekly, to catch a new Home Assistant release.
+    - cron: "0 20 * * 0"
 
 jobs:
   tests:
@@ -12,6 +17,35 @@ jobs:
           python-version: "3.13"
       - run: python3 tests/test_parser.py
       - run: python3 tests/test_integration.py
+
+  # The same integration loaded into real Home Assistant.
+  home-assistant:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The minimum in hacs.json, with packages from that time.
+          - name: oldest
+            python: "3.13"
+            install: --exclude-newer 2025-04-12T00:00:00Z pytest-homeassistant-custom-component==0.13.232
+          - name: newest
+            python: "3.14"
+            install: pytest-homeassistant-custom-component
+    name: home-assistant (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install uv
+      - run: uv pip install --system ${{ matrix.install }} paho-mqtt
+      # The test package needs the Bluetooth library version Home Assistant asks for.
+      - if: matrix.name == 'newest'
+        run: |
+          manifest=$(python -c 'import homeassistant, os; print(os.path.dirname(homeassistant.__file__))')/components/bluetooth/manifest.json
+          uv pip install --system "$(grep -o 'habluetooth==[0-9.]*' "$manifest")"
+      - run: python -m pytest -p no:cacheprovider tests/real
 
   hassfest:
     runs-on: ubuntu-latest

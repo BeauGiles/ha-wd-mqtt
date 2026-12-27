@@ -122,6 +122,26 @@ entry.runtime_data.tick(); assert r._attr_is_on is None
 r._heard-=301; entry.runtime_data.tick(); assert r._attr_is_on is False
 msg(send,'temp','wd{ 3 }'); assert r._attr_is_on is True
 r._heard-=301; entry.runtime_data.tick(); assert r._attr_is_on is False
+# raining, from daily rain going up
+entry.runtime_data=H.Station('wd')
+b=[]; asyncio.run(B.async_setup_entry(None,entry,b.extend)); send=entry.runtime_data.received
+msg(send,'temp','wd{ 20 }'); assert len(b)==1
+msg(send,'rain_day','wd{ 1.0 mm }'); wet=b[1]
+assert wet.entity_id=='binary_sensor.cw1234_raining' and wet._attr_available and wet._attr_is_on is False
+msg(send,'rain_day','wd{ 1.0 mm }'); assert wet._attr_is_on is False
+msg(send,'rain_day','wd{ 1.2 mm }'); assert wet._attr_is_on is True
+wet._rained-=899; entry.runtime_data.tick(); assert wet._attr_is_on is True
+wet._rained-=2; entry.runtime_data.tick(); assert wet._attr_is_on is False
+msg(send,'rain_day','wd{ 0.0 mm }'); assert wet._attr_is_on is False
+msg(send,'rain_day','wd{ 0.2 mm }'); assert wet._attr_is_on is True
+wet._heard-=301; entry.runtime_data.tick(); assert not wet._attr_available
+wet._rained-=901; wet._attr_is_on=False
+msg(send,'rain_day','wd{ 5.0 mm }'); assert wet._attr_available and wet._attr_is_on is False
+# comes back after a restart, before any rain message
+reg.async_get_entity_id=lambda *a:'binary_sensor.cw1234_raining'
+b=[]; entry.runtime_data=H.Station('wd'); asyncio.run(B.async_setup_entry(None,entry,b.extend)); assert len(b)==2 and not b[1]._attr_available
+reg.async_get_entity_id=lambda *a:None
+print('raining ok')
 # diagnostics
 def redact(d,k): return {a:('**REDACTED**' if a in k else (redact(v,k) if isinstance(v,dict) else v)) for a,v in d.items()}
 mod('homeassistant.components.diagnostics',async_redact_data=redact)

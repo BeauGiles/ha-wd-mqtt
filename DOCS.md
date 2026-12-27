@@ -45,6 +45,7 @@ Add the integration with the same topic prefix. The station ID is optional and i
 - **Off by default:** Date and Last Updated change constantly, and Home Assistant has its own sun times. Those two, Sunrise, Sunset, Moonrise and Moonset can be enabled on the device page.
 - **Remove Unused Sensors:** a button on the device page that deletes unavailable sensors, such as ones you have taken out of `MQTTin.txt`. It works once data has been arriving for 5 minutes, and a sensor returns if its topic does.
 - **Wind direction:** Wind Degrees records long-term statistics as a compass angle.
+- **Raining:** turns on when daily rain goes up, and off after 15 minutes without a further rise. Light drizzle shows only once the rain gauge next tips. It needs the `wd/rain_day` line.
 - **Receiving Data:** a diagnostic sensor that turns off after 5 minutes without a message, for outage notifications.
 - **Diagnostics:** on the integration entry, **Download diagnostics** saves the latest message on each topic, with the station ID and name removed.
 - **Restarts:** sensors show their previous value until a new one arrives.

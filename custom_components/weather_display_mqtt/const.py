@@ -9,3 +9,6 @@ DEFAULT_NAME = "Weather Display"
 
 # Seconds without a message before values are treated as stale.
 EXPIRE_AFTER = 300
+
+# Seconds "Raining" stays on after daily rain last went up.
+RAIN_HOLD = 900

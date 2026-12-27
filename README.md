@@ -45,6 +45,7 @@ One device per station:
 | **Pressure and sky** | Pressure, trend, today's high and low, cloud height and cover, conditions |
 | **UV and solar** | If your station has the sensors |
 | **Sun and moon** | Rise and set times (off by default), moon phase and age |
+| **Raining** | On while the daily rain total is going up |
 | **Receiving Data** | Turns off when Weather Display stops sending |
 | **Remove Unused Sensors** | A button that clears out sensors you no longer send |
 
