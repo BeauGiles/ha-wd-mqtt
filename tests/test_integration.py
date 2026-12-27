@@ -155,6 +155,7 @@ print('cleanup, timestamp, expiry, restore, weather and prefix ok')
 ids={d.key:d for d in S.SENSORS}
 assert (ids['wind_degrees'].device_class,ids['wind_degrees'].state_class)==('wind_direction','measurement_angle')
 assert all(not ids[k].entity_registry_enabled_default for k in ('sunrise','sunset','moonrise','moonset'))
+assert all(ids[k].state_class=='measurement' for k in ('today_max_temperature','today_min_temperature','wind_gust_last_hour','wind_gust_last_day','yesterday_rain'))
 # remove unused sensors
 known[:]=[]; removed.clear(); a3=[]; st=entry.runtime_data=H.Station('wd')
 asyncio.run(S.async_setup_entry(None,entry,a3.extend))

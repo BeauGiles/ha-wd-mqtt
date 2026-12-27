@@ -52,10 +52,8 @@ _DEVICE_CLASSES = {
 _NO_DEVICE_CLASS = {"temperature_change_hour", "rain_hour", "evapotranspiration"}
 _TOTALS = {"daily_rain", "monthly_rain", "yearly_rain"}
 _NO_STATE_CLASS = {
-    "today_max_temperature", "today_min_temperature", "max_humidity",
-    "min_humidity", "today_min_wind_chill", "today_max_wind_chill",
-    "wind_gust_last_hour",
-    "wind_gust_last_day", "yesterday_rain",
+    "max_humidity", "min_humidity", "today_min_wind_chill",
+    "today_max_wind_chill",
 }
 
 

@@ -51,16 +51,43 @@ Add the integration with the same topic prefix. The station ID is optional and i
 - **Weather entity:** current conditions, including wind gusts from the last hour, for Home Assistant's weather card. There is no forecast.
 - **Last Updated:** built from the `date` and `time` values, in Home Assistant's time zone.
 - **Units:** rain, wind and pressure follow what Weather Display sends. Change the displayed unit in each sensor's settings.
-- **Statistics:** live readings record long-term statistics, and daily, monthly and yearly rain are running totals.
+- **Statistics:** live readings record long-term statistics, as do today's high and low temperature, both gusts and yesterday's rain. Daily, monthly and yearly rain are running totals.
 
 ## Moving from the Clientraw integration
 
-1. Take a Home Assistant backup.
-2. Set up this integration and check the values.
-3. Remove the Clientraw entry, and any `platform: clientraw` block in `configuration.yaml`, then restart.
-4. Rename the new sensors to the old entity IDs, so dashboards and history carry on. Clientraw's Symbol sensor becomes the `symbol` attribute of Conditions, and its Forecast sensor has no replacement: use Conditions or the weather entity.
+Renaming the new sensors to the Clientraw entity IDs keeps your dashboards, automations and history. The examples use `sensor.cw1234_...`; yours depend on the name in your Clientraw setup.
 
-Clientraw's 60 second average wind speed and daily apparent temperature maximum and minimum have no equivalent here.
+### Before you start
+
+1. Take a Home Assistant backup.
+2. Set up WD MQTT alongside Clientraw and check the values. If both use the same names, the new entity IDs end in `_2`.
+3. Note any cards or automations that use Clientraw's Forecast or Symbol sensors.
+
+### Remove Clientraw
+
+1. Delete any `platform: clientraw` block from `configuration.yaml`. If you leave it, Clientraw comes back at the next restart.
+2. Remove the Clientraw entry under **Settings > Devices & services**, if there is one.
+3. Restart Home Assistant.
+
+### Rename the new sensors
+
+1. Give each new sensor the old entity ID, such as `sensor.cw1234_temperature_2` to `sensor.cw1234_temperature`.
+2. If anything uses the Forecast sensor, rename `sensor.cw1234_conditions` to `sensor.cw1234_forecast`. The wording can differ from Clientraw's.
+3. Clientraw's Symbol sensor is now the `symbol` attribute of Conditions.
+
+The log may say it cannot migrate history because an entity ID is already in use. That is expected: the old history carries on under the old ID, and the short time recorded under the `_2` ID stays there.
+
+### Check statistics
+
+Open **Developer tools > Statistics**. Deleting removes that sensor's long-term statistics for good.
+
+| Issue | What to do |
+|---|---|
+| Wind Degrees: the mean type has changed | It is now a compass angle. Delete the old statistics to start recording again, or ignore the issue to keep them |
+| Rain Rate: the unit has changed from `mm` to `mm/h` | Update the unit without converting the values |
+| An ID ending in `_2`, or a sensor you no longer have, has no state | Ignore it to keep the data |
+
+UV Index and VP Solar only exist if your station has those sensors. Clientraw's 60 second average wind speed and daily apparent temperature maximum and minimum have no equivalent here.
 
 ## Icon numbers
 
