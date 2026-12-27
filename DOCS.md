@@ -4,6 +4,8 @@
 
 Use the [generator](https://beaugiles.github.io/ha-wd-mqtt/docs/) to choose values and a topic prefix, or copy [the full file](weather-display/MQTTin.txt).
 
+The generator can also tick values from your `clientraw.txt`: upload it, or enter its URL if the site allows other pages to read it.
+
 ## Weather Display settings
 
 Open **Setup > Advance/Misc Settings > LED Sign/MQTT**.
