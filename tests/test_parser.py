@@ -25,7 +25,6 @@ assert num("wd{ 12.6 km/h }", "wind") == (12.6, "km/h")
 assert num("wd{   0.0 mm }", "rain") == (0, "mm")
 assert num("wd{ 1013.5 hPa }", "pressure") == (1013.5, "hPa")
 assert p.unwrap("wd{ NW }") == "NW"
-assert p.forecast(p.unwrap("wd{ 5 }")) == "dry"
 # Imperial forms from the community forum.
 assert num("baro{ 29.849 in. }", "pressure") == (29.849, "inHg")
 assert num("wind:{ 1.0 mph }", "wind") == (1.0, "mph")
@@ -41,6 +40,8 @@ root = Path(__file__).parents[1]
 source = (root / "custom_components/weather_display_mqtt/sensor.py").read_text()
 template = (root / "weather-display/MQTTin.txt").read_text()
 topics = set(re.findall(r'_s\(\s*"\w+", "(\w+)"', source))
+# The icon number is an attribute, not a sensor.
+topics.add("symbol")
 assert topics == set(re.findall(r"^wd/(\w+):", template, re.M))
 print("ok", len(topics), "topics")
 

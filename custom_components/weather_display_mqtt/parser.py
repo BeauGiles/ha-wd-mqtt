@@ -56,15 +56,6 @@ def unit(text: str, kind: str) -> str | None:
     return None
 
 
-def forecast(text: str) -> str | None:
-    """Turn a Weather Display icon number into words."""
-    value = number(text)
-    if value is None:
-        return None
-    index = int(value)
-    return FORECASTS[index] if 0 <= index < len(FORECASTS) else "unknown"
-
-
 # Home Assistant weather condition for each icon number, in FORECASTS order.
 CONDITIONS = (
     "sunny", "clear-night", "cloudy", "cloudy", "cloudy", "sunny", "fog",

@@ -53,13 +53,13 @@ Add the integration with the same topic prefix. The station ID is optional and i
 1. Take a Home Assistant backup.
 2. Set up this integration and check the values.
 3. Remove the Clientraw entry, and any `platform: clientraw` block in `configuration.yaml`, then restart.
-4. Rename the new sensors to the old entity IDs, so dashboards and history carry on. Clientraw's Symbol sensor becomes the `symbol` attribute of Conditions. Wind chill IDs differ: Clientraw uses `wind_chill`, this uses `windchill`.
+4. Rename the new sensors to the old entity IDs, so dashboards and history carry on. Clientraw's Symbol sensor becomes the `symbol` attribute of Conditions, and its Forecast sensor has no replacement: use Conditions or the weather entity. Wind chill IDs differ: Clientraw uses `wind_chill`, this uses `windchill`.
 
 Clientraw's 60 second average wind speed and daily apparent temperature maximum and minimum have no equivalent here.
 
 ## Icon numbers
 
-| Number | Forecast | Weather condition |
+| Number | Description | Weather condition |
 |---|---|---|
 | 0 | sunny | `sunny` |
 | 1 | clear night | `clear-night` |
@@ -135,7 +135,7 @@ Any other `wd/...` line becomes a plain text sensor.
 | Yesterday Rain | `wd/rain_yesterday` | `%yesterdayrain%` |
 | Rain Rate | `wd/rain_rate` | `%currentrainratehr%` |
 | Conditions | `wd/forecast` | `%weathercond%` |
-| Symbol and Forecast | `wd/symbol` | `%iconnumber%` |
+| Symbol | `wd/symbol` | `%iconnumber%` |
 | Wind Chill | `wd/windchill` | `%windch%` |
 | Minimum Wind Chill | `wd/min_windchill` | `%minwindch%` |
 | Minimum Wind Chill Time | `wd/min_windchill_time` | `%minwindcht%` |

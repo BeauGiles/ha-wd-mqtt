@@ -13,7 +13,7 @@ for topic, name in re.findall(r'_s\(\s*"\w+", "(\w+)", "([^"]+)"', source):
     names.setdefault(topic, []).append(name)
 
 # Symbol has no sensor of its own: it is an attribute of Conditions.
-names["symbol"].insert(0, "Symbol")
+names["symbol"] = ["Symbol"]
 
 rows = [
     {"topic": topic, "value": value, "name": " and ".join(names[topic])}

@@ -32,7 +32,7 @@ from .entity import device_info
 
 @dataclass(frozen=True, kw_only=True)
 class WDSensor(SensorEntityDescription):
-    """One sensor. kind "text", "forecast" and "timestamp" are not numbers."""
+    """One sensor. kind "text" and "timestamp" are not numbers."""
 
     topic: str
     kind: str = "number"
@@ -65,7 +65,7 @@ _OFF_BY_DEFAULT = {"date", "last_updated"}
 
 
 def _state_class(key, kind):
-    if kind in ("text", "forecast", "timestamp") or key in _NO_STATE_CLASS:
+    if kind in ("text", "timestamp") or key in _NO_STATE_CLASS:
         return None
     if key in _TOTALS:
         return SensorStateClass.TOTAL_INCREASING
@@ -115,7 +115,6 @@ SENSORS = (
     _s("monthly_rain", "rain_month", "Monthly Rain", "weather-rainy", "rain"),
     _s("yearly_rain", "rain_year", "Yearly Rain", "weather-rainy", "rain"),
     _s("rain_rate", "rain_rate", "Rain Rate", "weather-rainy", "rain_rate"),
-    _s("forecast", "symbol", "Forecast", "card-text-outline", "forecast"),
     _s("conditions", "forecast", "Conditions", "weather-partly-cloudy", "text"),
     _s("windchill", "windchill", "Wind Chill", "snowflake-thermometer", "temperature"),
     _s("min_windchill", "min_windchill", "Minimum Wind Chill", "snowflake-thermometer", "temperature"),
@@ -150,10 +149,12 @@ SENSORS = (
     _s("last_updated", "time", "Last Updated", "clock-outline", "timestamp"),
 )
 
-_TOPICS = frozenset(d.topic for d in SENSORS)
+# "symbol" has no sensor of its own, but is not an unknown topic.
+_TOPICS = frozenset(d.topic for d in SENSORS) | {"symbol"}
 
-# Sensors an earlier version had. Symbol is now an attribute of Conditions.
-_RETIRED = {"symbol"}
+# Sensors an earlier version had. Symbol is now an attribute of Conditions, and
+# Forecast repeated it in words.
+_RETIRED = {"symbol", "forecast"}
 
 
 def _custom(topic: str) -> WDSensor:
@@ -321,8 +322,6 @@ class WeatherDisplaySensor(RestoreSensor):
         kind = self.entity_description.kind
         if kind == "text":
             value = text[:255]
-        elif kind == "forecast":
-            value = parser.forecast(text)
         elif kind == "timestamp":
             value = parser.timestamp(self._seen.get("date"), text, dt_util.now())
         else:
