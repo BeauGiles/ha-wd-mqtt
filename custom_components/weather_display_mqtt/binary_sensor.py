@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
 import time
 
-from homeassistant.components import mqtt
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
@@ -14,10 +12,8 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.event import async_track_time_interval
 
-from . import parser
-from .const import CONF_PREFIX, CONF_STATION_ID, EXPIRE_AFTER
+from .const import CONF_STATION_ID, EXPIRE_AFTER
 from .entity import device_info
 
 
@@ -31,20 +27,11 @@ async def async_setup_entry(
     async_add_entities([sensor])
 
     @callback
-    def received(msg: mqtt.ReceiveMessage) -> None:
-        if parser.unwrap(msg.payload) is not None:
-            sensor.heard()
+    def received(_topic: str, _text: str) -> None:
+        sensor.heard()
 
-    @callback
-    def check(_now) -> None:
-        sensor.check()
-
-    entry.async_on_unload(
-        async_track_time_interval(hass, check, timedelta(seconds=30))
-    )
-    entry.async_on_unload(
-        await mqtt.async_subscribe(hass, f"{entry.data[CONF_PREFIX]}/#", received)
-    )
+    entry.runtime_data.listeners.append(received)
+    entry.runtime_data.tickers.append(sensor.check)
 
 
 class ReceivingData(BinarySensorEntity):

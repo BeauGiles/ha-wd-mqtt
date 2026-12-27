@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import timedelta
 import time
 
-from homeassistant.components import mqtt
 from homeassistant.components.sensor import (
     RestoreSensor,
     SensorDeviceClass,
@@ -15,14 +13,13 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util, slugify
 
 from . import parser
 from .const import (
-    CONF_PREFIX,
     CONF_STATION_ID,
     CONF_TEMPERATURE_UNIT,
     EXPIRE_AFTER,
@@ -48,6 +45,7 @@ _DEVICE_CLASSES = {
     "rain_rate": SensorDeviceClass.PRECIPITATION_INTENSITY,
     "height": SensorDeviceClass.DISTANCE,
     "solar": SensorDeviceClass.IRRADIANCE,
+    "angle": SensorDeviceClass.WIND_DIRECTION,
     "timestamp": SensorDeviceClass.TIMESTAMP,
 }
 # A change or a rolling amount is not a reading or a running total.
@@ -57,17 +55,25 @@ _NO_STATE_CLASS = {
     "today_max_temperature", "today_min_temperature", "max_humidity",
     "min_humidity", "today_min_wind_chill", "today_max_wind_chill",
     "wind_gust_last_hour",
-    "wind_gust_last_day", "yesterday_rain", "wind_degrees",
+    "wind_gust_last_day", "yesterday_rain",
 }
 
 
-# These change all the time and would fill the activity log.
-_OFF_BY_DEFAULT = {"date", "last_updated"}
+# Decimal places to show. Left to itself, HA shows rain as whole millimetres.
+_PRECISION = {"rain": 1, "rain_rate": 1, "pressure": 1, "wind": 1, "height": 0}
+
+
+# The date and time would fill the activity log. HA has its own sun times.
+_OFF_BY_DEFAULT = {
+    "date", "last_updated", "sunrise", "sunset", "moonrise", "moonset"
+}
 
 
 def _state_class(key, kind):
     if kind in ("text", "timestamp") or key in _NO_STATE_CLASS:
         return None
+    if kind == "angle":
+        return SensorStateClass.MEASUREMENT_ANGLE
     if key in _TOTALS:
         return SensorStateClass.TOTAL_INCREASING
     return SensorStateClass.MEASUREMENT
@@ -107,7 +113,7 @@ SENSORS = (
     _s("vp_solar", "solar", "VP Solar", "solar-power", "solar", "W/m²"),
     _s("wind_speed", "wind_speed", "Wind Speed", "weather-windy-variant", "wind"),
     _s("10_min_avg_wind_speed", "wind_avg10", "10 Min Avg Wind Speed", "weather-windy-variant", "wind"),
-    _s("wind_degrees", "wind_dir_deg", "Wind Degrees", "subdirectory-arrow-right", unit="°"),
+    _s("wind_degrees", "wind_dir_deg", "Wind Degrees", "subdirectory-arrow-right", "angle", "°"),
     _s("wind_direction", "wind_dir_label", "Wind Direction", "subdirectory-arrow-right", "text"),
     _s("wind_gust_last_hour", "gust_hour", "Wind Gust Last Hour", "weather-windy", "wind"),
     _s("wind_gust_last_day", "gust_day", "Wind Gust Last Day", "weather-windy", "wind"),
@@ -182,7 +188,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Subscribe to the prefix and add each sensor when its topic first arrives."""
-    prefix = entry.data[CONF_PREFIX]
+    station = entry.runtime_data
     entities: dict[str, WeatherDisplaySensor] = {}
     # Shared between sensors: rain rate has no unit of its own.
     seen: dict[str, str] = {}
@@ -213,11 +219,7 @@ async def async_setup_entry(
     add(restored)
 
     @callback
-    def received(msg: mqtt.ReceiveMessage) -> None:
-        topic = msg.topic[len(prefix) + 1 :]
-        text = parser.unwrap(msg.payload)
-        if not topic or text is None:
-            return
+    def received(topic: str, text: str) -> None:
         if topic in _TOPICS:
             matching = [d for d in SENSORS if d.topic == topic]
         else:
@@ -242,16 +244,27 @@ async def async_setup_entry(
             entities[description.key].handle(text)
 
     @callback
-    def expire(_now) -> None:
+    def expire() -> None:
         for entity in entities.values():
             entity.expire()
 
-    entry.async_on_unload(
-        async_track_time_interval(hass, expire, timedelta(seconds=30))
-    )
-    entry.async_on_unload(
-        await mqtt.async_subscribe(hass, f"{prefix}/#", received)
-    )
+    @callback
+    def remove_unused() -> None:
+        """Delete the sensors that have gone unavailable."""
+        if not station.steady():
+            raise HomeAssistantError(
+                "Wait until Weather Display has been sending for 5 minutes"
+            )
+        for key, entity in list(entities.items()):
+            # A disabled sensor is never added, so it has no hass.
+            if entity.hass is None or entity.available:
+                continue
+            registry.async_remove(entity.entity_id)
+            del entities[key]
+
+    station.listeners.append(received)
+    station.tickers.append(expire)
+    station.remove_unused = remove_unused
 
 
 class WeatherDisplaySensor(RestoreSensor):
@@ -308,6 +321,13 @@ class WeatherDisplaySensor(RestoreSensor):
             self._attr_native_unit_of_measurement = data.native_unit_of_measurement
         self._attr_available = True
         self._heard = time.monotonic()
+
+    @property
+    def suggested_display_precision(self) -> int | None:
+        """One more decimal place for inches and inHg."""
+        places = _PRECISION.get(self.entity_description.kind)
+        unit = str(getattr(self, "_attr_native_unit_of_measurement", None) or "")
+        return 2 if places and unit.startswith("in") else places
 
     @property
     def extra_state_attributes(self) -> dict[str, int | str] | None:

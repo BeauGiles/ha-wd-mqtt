@@ -21,5 +21,5 @@ async def async_get_config_entry_diagnostics(
     """Return the settings and what has been received since the last restart."""
     return {
         "settings": async_redact_data(dict(entry.data), TO_REDACT),
-        "messages": async_redact_data(dict(sorted(entry.runtime_data.items())), TO_REDACT),
+        "messages": async_redact_data(dict(sorted(entry.runtime_data.messages.items())), TO_REDACT),
     }

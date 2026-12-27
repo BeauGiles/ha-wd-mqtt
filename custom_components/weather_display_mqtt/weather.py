@@ -2,21 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
 import time
 
-from homeassistant.components import mqtt
 from homeassistant.components.weather import WeatherEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.sun import is_up
 
 from . import parser
 from .const import (
-    CONF_PREFIX,
     CONF_STATION_ID,
     CONF_TEMPERATURE_UNIT,
     DOMAIN,
@@ -31,7 +27,6 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Add the weather entity once a temperature has been seen."""
-    prefix = entry.data[CONF_PREFIX]
     weather = WeatherDisplayWeather(entry)
     added = False
 
@@ -48,26 +43,16 @@ async def async_setup_entry(
         add()
 
     @callback
-    def received(msg: mqtt.ReceiveMessage) -> None:
-        topic = msg.topic[len(prefix) + 1 :]
-        text = parser.unwrap(msg.payload)
-        if text is None or not weather.handle(topic, text):
+    def received(topic: str, text: str) -> None:
+        if not weather.handle(topic, text):
             return
         if topic == "temp":
             add()
         if weather.hass is not None:
             weather.async_write_ha_state()
 
-    @callback
-    def expire(_now) -> None:
-        weather.expire()
-
-    entry.async_on_unload(
-        async_track_time_interval(hass, expire, timedelta(seconds=30))
-    )
-    entry.async_on_unload(
-        await mqtt.async_subscribe(hass, f"{prefix}/#", received)
-    )
+    entry.runtime_data.listeners.append(received)
+    entry.runtime_data.tickers.append(weather.expire)
 
 
 class WeatherDisplayWeather(WeatherEntity):
@@ -124,6 +109,8 @@ class WeatherDisplayWeather(WeatherEntity):
             self._attr_native_wind_speed = value
             if unit := parser.unit(text, "wind"):
                 self._attr_native_wind_speed_unit = unit
+        elif topic == "gust_hour":
+            self._attr_native_wind_gust_speed = value
         elif topic == "wind_dir_deg":
             self._attr_wind_bearing = value
         elif topic == "uv":

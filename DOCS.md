@@ -42,11 +42,13 @@ Add the integration with the same topic prefix. The station ID is optional and i
 - **Stale data:** a value goes unavailable after 5 minutes without a message, for example when the weather PC is off or its line has been removed from `MQTTin.txt`.
 - **Symbol:** the icon number is the `symbol` attribute of Conditions.
 - **Record times:** when a high or low was set is the `time` attribute of that sensor.
-- **Date and Last Updated:** off by default, as they change constantly. Enable them on the device page.
+- **Off by default:** Date and Last Updated change constantly, and Home Assistant has its own sun times. Those two, Sunrise, Sunset, Moonrise and Moonset can be enabled on the device page.
+- **Remove Unused Sensors:** a button on the device page that deletes unavailable sensors, such as ones you have taken out of `MQTTin.txt`. It works once data has been arriving for 5 minutes, and a sensor returns if its topic does.
+- **Wind direction:** Wind Degrees records long-term statistics as a compass angle.
 - **Receiving Data:** a diagnostic sensor that turns off after 5 minutes without a message, for outage notifications.
 - **Diagnostics:** on the integration entry, **Download diagnostics** saves the latest message on each topic, with the station ID and name removed.
 - **Restarts:** sensors show their previous value until a new one arrives.
-- **Weather entity:** current conditions for Home Assistant's weather card. There is no forecast.
+- **Weather entity:** current conditions, including wind gusts from the last hour, for Home Assistant's weather card. There is no forecast.
 - **Last Updated:** built from the `date` and `time` values, in Home Assistant's time zone.
 - **Units:** rain, wind and pressure follow what Weather Display sends. Change the displayed unit in each sensor's settings.
 - **Statistics:** live readings record long-term statistics, and daily, monthly and yearly rain are running totals.
