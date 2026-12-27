@@ -7,10 +7,11 @@
 <style>
 :root { color-scheme: light dark; }
 body { font: 16px/1.5 system-ui, sans-serif; max-width: 60rem; margin: 0 auto; padding: 1.5rem; }
-#list { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .1rem 1rem; }
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .1rem 1rem; }
 textarea { width: 100%; box-sizing: border-box; font: 13px/1.4 ui-monospace, monospace; }
 input[type=text] { font: inherit; padding: .2rem .4rem; }
-fieldset { border: 1px solid #8886; border-radius: 6px; }
+details { border: 1px solid #8886; border-radius: 6px; padding: .5rem .8rem; }
+summary { cursor: pointer; }
 .unknown { opacity: .65; }
 button { font: inherit; padding: .3rem .9rem; margin-right: .5rem; }
 #error { color: #c0392b; }
@@ -20,14 +21,17 @@ button { font: inherit; padding: .3rem .9rem; margin-right: .5rem; }
 <h1>MQTTin.txt generator</h1>
 <p>For <a href="https://github.com/BeauGiles/ha-wd-mqtt">Weather Display MQTT</a>. Everything stays in your browser.</p>
 <p><label>Topic prefix <input type="text" id="prefix" value="wd"></label> <span id="error" role="alert"></span></p>
-<fieldset>
-<legend>Tick values from your clientraw.txt (optional)</legend>
+<details>
+<summary>Tick values from your clientraw.txt (optional)</summary>
 <p><label>File <input type="file" id="file" accept=".txt,text/plain"></label></p>
 <p><label>or URL <input type="url" id="url" size="40" placeholder="https://example.com/clientraw.txt"></label> <button id="load">Load</button></p>
 <p id="status" role="status"></p>
-</fieldset>
-<p><button id="all">Select all</button><button id="none">Select none</button></p>
-<div id="list"></div>
+</details>
+<p><button id="default">Default</button><button id="all">Select all</button><button id="none">Select none</button></p>
+<h2>Common values</h2>
+<div class="list" id="common"></div>
+<h2>Less common values</h2>
+<div class="list" id="extra"></div>
 <h2>MQTTin.txt</h2>
 <p><button id="download">Download</button><button id="copy">Copy</button> <span id="count"></span></p>
 <textarea id="output" rows="20" readonly aria-label="MQTTin.txt contents"></textarea>
@@ -303,14 +307,16 @@ const ROWS = [
 ];
 /* END GENERATED */
 const $ = id => document.getElementById(id);
-for (const row of ROWS) {
+// The default is the common set: everything listed before wind chill in MQTTin.txt.
+const COMMON = ROWS.findIndex(row => row.topic === "windchill");
+const boxes = ROWS.map((row, i) => {
   const label = document.createElement("label");
   const box = document.createElement("input");
-  box.type = "checkbox"; box.checked = true; box.value = row.topic;
+  box.type = "checkbox"; box.checked = i < COMMON; box.value = row.topic;
   label.append(box, " " + row.name);
-  $("list").append(label);
-}
-const boxes = [...$("list").querySelectorAll("input")];
+  $(i < COMMON ? "common" : "extra").append(label);
+  return box;
+});
 function update() {
   const prefix = $("prefix").value.trim().replace(/^\/+|\/+$/g, "");
   const bad = !prefix || /[+#:{}\s]/.test(prefix);
@@ -321,8 +327,8 @@ function update() {
   $("download").disabled = $("copy").disabled = bad || !chosen.length;
 }
 document.addEventListener("input", update);
-for (const [id, on] of [["all", true], ["none", false]])
-  $(id).onclick = () => { boxes.forEach(b => b.checked = on); update(); };
+for (const [id, ticked] of [["default", i => i < COMMON], ["all", () => true], ["none", () => false]])
+  $(id).onclick = () => { boxes.forEach((b, i) => b.checked = ticked(i)); update(); };
 $("download").onclick = () => {
   const a = document.createElement("a");
   // Windows line endings: the file is edited on the Weather Display PC.
