@@ -189,16 +189,16 @@ class WeatherDisplaySensor(SensorEntity):
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
         self._attr_available = False
         station = entry.data.get(CONF_STATION_ID)
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)},
+            manufacturer="Weather Display",
+            name=" ".join(filter(None, (entry.data[CONF_NAME], station))),
+            serial_number=station or None,
+        )
         if station:
             name_key = description.key.removeprefix("custom_")
             # Only a suggestion: HA keeps an existing ID and avoids clashes.
             self.entity_id = f"sensor.{station.lower()}_{slugify(name_key)}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            manufacturer="Weather Display",
-            name=entry.data[CONF_NAME],
-            serial_number=entry.data.get(CONF_STATION_ID) or None,
-        )
         kind = description.kind
         default = {
             "temperature": entry.data[CONF_TEMPERATURE_UNIT],

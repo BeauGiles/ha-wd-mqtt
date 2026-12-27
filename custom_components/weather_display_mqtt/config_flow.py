@@ -40,7 +40,9 @@ class WeatherDisplayConfigFlow(ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(prefix)
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
-                    title=user_input[CONF_NAME],
+                    title=" ".join(
+                        filter(None, (user_input[CONF_NAME], station))
+                    ),
                     data={
                         **user_input,
                         CONF_PREFIX: prefix,
