@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Weather Display MQTT",
-        "description": "Weather Display must be publishing to the MQTT broker Home Assistant uses.",
+        "description": "If Weather Display is already publishing, the topic prefix is filled in for you.",
         "data": {
           "prefix": "Topic prefix",
           "name": "Device name",

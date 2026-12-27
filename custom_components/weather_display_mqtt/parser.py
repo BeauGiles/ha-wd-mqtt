@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 import re
 
 FORECASTS = (
@@ -62,3 +63,64 @@ def forecast(text: str) -> str | None:
         return None
     index = int(value)
     return FORECASTS[index] if 0 <= index < len(FORECASTS) else "unknown"
+
+
+# Home Assistant weather condition for each icon number, in FORECASTS order.
+CONDITIONS = (
+    "sunny", "clear-night", "cloudy", "cloudy", "cloudy", "sunny", "fog",
+    "fog", "pouring", "sunny", "fog", "fog", "pouring", "cloudy", "rainy",
+    "rainy", "snowy", "lightning", "cloudy", "partlycloudy", "rainy", "rainy",
+    "rainy", "snowy-rainy", "snowy-rainy", "snowy", "snowy-rainy", "snowy",
+    "sunny", "lightning-rainy", "lightning-rainy", "lightning-rainy",
+    "exceptional", "windy", "cloudy", "rainy", "sunny", "sunny",
+)
+
+
+def condition(text: str, daytime: bool) -> str | None:
+    """Turn a Weather Display icon number into a weather condition."""
+    value = number(text)
+    if value is None or not 0 <= int(value) < len(CONDITIONS):
+        return None
+    result = CONDITIONS[int(value)]
+    return "clear-night" if result == "sunny" and not daytime else result
+
+
+_TIME = re.compile(r"(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap])?", re.IGNORECASE)
+
+
+def timestamp(date: str | None, time: str, now: datetime) -> datetime | None:
+    """Combine Weather Display's date and time, in the time zone of now.
+
+    The date order follows the Windows settings of the weather PC, so of the
+    day-first and month-first readings, take the one nearest to now.
+    """
+    clock = _TIME.search(time)
+    parts = re.findall(r"\d+", date or "")
+    if not clock or len(parts) != 3:
+        return None
+    hour, minute, second = (int(clock[i] or 0) for i in (1, 2, 3))
+    if half := (clock[4] or "").lower():
+        hour = hour % 12 + (12 if half == "p" else 0)
+    a, b, c = (int(p) for p in parts)
+    if len(parts[0]) == 4:
+        readings = [(a, b, c)]
+    else:
+        year = c + 2000 if c < 100 else c
+        readings = [(year, b, a), (year, a, b)]
+    found = []
+    for year, month, day in readings:
+        try:
+            found.append(
+                datetime(year, month, day, hour, minute, second, tzinfo=now.tzinfo)
+            )
+        except ValueError:
+            pass
+    return min(found, key=lambda t: abs(t - now), default=None)
+
+
+_WRAPPED = re.compile(r'^\s*[^{}\s"]+\{[^{}]*\}\s*$')
+
+
+def looks_like_weather_display(payload: str) -> bool:
+    """True for a payload such as wd{ 32.3 }."""
+    return bool(_WRAPPED.match(payload))

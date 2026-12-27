@@ -44,6 +44,27 @@ topics = set(re.findall(r'_s\(\s*"\w+", "(\w+)"', source))
 assert topics == set(re.findall(r"^wd/(\w+):", template, re.M))
 print("ok", len(topics), "topics")
 
+import sys
+
+# Timestamps, conditions and prefix detection.
+sys.path.insert(0, str(root / "custom_components/weather_display_mqtt"))
+import parser as p
+from datetime import datetime, timezone
+
+now = datetime(2026, 4, 5, 15, 30, tzinfo=timezone.utc)
+want = datetime(2026, 4, 5, 15, 12, tzinfo=timezone.utc)
+for date, clock in (("05/04/2026", "15:12"), ("4/5/2026", "3:12 PM"),
+                    ("2026-04-05", "15:12:00"), ("5/04/26", "3:12 p.m.")):
+    assert p.timestamp(date, clock, now) == want, (date, clock)
+assert p.timestamp(None, "15:12", now) is None
+assert p.timestamp("5 April", "15:12", now) is None
+assert p.condition("0", False) == "clear-night" and p.condition("34", True) == "cloudy"
+assert len(p.CONDITIONS) == len(p.FORECASTS) and p.condition("99", True) is None
+assert p.looks_like_weather_display("wd{ 32.3 }")
+assert not p.looks_like_weather_display('{"temperature": 3}')
+assert not p.looks_like_weather_display("32.3")
+print("helpers ok")
+
 # DOCS.md and the generator are up to date.
 import subprocess
 import sys

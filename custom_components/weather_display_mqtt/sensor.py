@@ -3,34 +3,36 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
+import time
 
 from homeassistant.components import mqtt
 from homeassistant.components.sensor import (
+    RestoreSensor,
     SensorDeviceClass,
-    SensorEntity,
     SensorEntityDescription,
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.util import slugify
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.util import dt as dt_util, slugify
 
 from . import parser
 from .const import (
     CONF_PREFIX,
     CONF_STATION_ID,
     CONF_TEMPERATURE_UNIT,
-    DOMAIN,
+    EXPIRE_AFTER,
 )
+from .entity import device_info
 
 
 @dataclass(frozen=True, kw_only=True)
 class WDSensor(SensorEntityDescription):
-    """One sensor. kind "text" and "forecast" are not numbers."""
+    """One sensor. kind "text", "forecast" and "timestamp" are not numbers."""
 
     topic: str
     kind: str = "number"
@@ -46,6 +48,7 @@ _DEVICE_CLASSES = {
     "rain_rate": SensorDeviceClass.PRECIPITATION_INTENSITY,
     "height": SensorDeviceClass.DISTANCE,
     "solar": SensorDeviceClass.IRRADIANCE,
+    "timestamp": SensorDeviceClass.TIMESTAMP,
 }
 # A change or a rolling amount is not a reading or a running total.
 _NO_DEVICE_CLASS = {"temperature_change_hour", "rain_hour", "evapotranspiration"}
@@ -58,7 +61,7 @@ _NO_STATE_CLASS = {
 
 
 def _state_class(key, kind):
-    if kind in ("text", "forecast", "symbol") or key in _NO_STATE_CLASS:
+    if kind in ("text", "forecast", "symbol", "timestamp") or key in _NO_STATE_CLASS:
         return None
     if key in _TOTALS:
         return SensorStateClass.TOTAL_INCREASING
@@ -140,7 +143,7 @@ SENSORS = (
     _s("min_humidity", "min_hum", "Min Humidity", "water-percent", "humidity", "%"),
     _s("station", "station", "Station", "home-thermometer-outline", "text"),
     _s("date", "date", "Date", "calendar", "text"),
-    _s("last_updated", "time", "Last Updated", "clock-outline", "text"),
+    _s("last_updated", "time", "Last Updated", "clock-outline", "timestamp"),
 )
 
 _TOPICS = frozenset(d.topic for d in SENSORS)
@@ -175,14 +178,18 @@ async def async_setup_entry(
         async_add_entities(new)
 
     # Sensors seen before a restart come back straight away.
-    known = {
-        item.unique_id
-        for item in er.async_entries_for_config_entry(
-            er.async_get(hass), entry.entry_id
-        )
-    }
-    restored = [d for d in SENSORS if f"{entry.entry_id}_{d.key}" in known]
+    registry = er.async_get(hass)
     start = f"{entry.entry_id}_custom_"
+    known = set()
+    for item in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if item.domain != "sensor":
+            continue
+        # A plain text sensor whose topic is now supported gives up its ID.
+        if item.unique_id.startswith(start) and item.unique_id[len(start) :] in _TOPICS:
+            registry.async_remove(item.entity_id)
+        else:
+            known.add(item.unique_id)
+    restored = [d for d in SENSORS if f"{entry.entry_id}_{d.key}" in known]
     restored += [_custom(u[len(start) :]) for u in known if u.startswith(start)]
     add(restored)
 
@@ -200,16 +207,27 @@ async def async_setup_entry(
         is_rain = any(d.kind == "rain" for d in matching)
         if is_rain and (rain := parser.unit(text, "rain")) is not None:
             seen["rain"] = rain
+        # Weather Display sends the date on its own, ahead of the time.
+        if topic == "date":
+            seen["date"] = text
         add([d for d in matching if d.key not in entities])
         for description in matching:
             entities[description.key].handle(text)
 
+    @callback
+    def expire(_now) -> None:
+        for entity in entities.values():
+            entity.expire()
+
+    entry.async_on_unload(
+        async_track_time_interval(hass, expire, timedelta(seconds=30))
+    )
     entry.async_on_unload(
         await mqtt.async_subscribe(hass, f"{prefix}/#", received)
     )
 
 
-class WeatherDisplaySensor(SensorEntity):
+class WeatherDisplaySensor(RestoreSensor):
     """A value from Weather Display."""
 
     entity_description: WDSensor
@@ -223,13 +241,9 @@ class WeatherDisplaySensor(SensorEntity):
         self._seen = seen
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
         self._attr_available = False
+        self._heard = 0.0
         station = entry.data.get(CONF_STATION_ID)
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            manufacturer="Weather Display",
-            name=" ".join(filter(None, (entry.data[CONF_NAME], station))),
-            serial_number=station or None,
-        )
+        self._attr_device_info = device_info(entry)
         if station:
             name_key = description.key.removeprefix("custom_")
             # Only a suggestion: HA keeps an existing ID and avoids clashes.
@@ -245,6 +259,33 @@ class WeatherDisplaySensor(SensorEntity):
         if default and not description.native_unit_of_measurement:
             self._attr_native_unit_of_measurement = default
 
+    async def async_added_to_hass(self) -> None:
+        """Show the value from before a restart until a new one arrives."""
+        await super().async_added_to_hass()
+        if self._heard:
+            return
+        state = await self.async_get_last_state()
+        data = await self.async_get_last_sensor_data()
+        # Not if it had already gone stale, and not over a message just received.
+        if self._heard or data is None or state is None:
+            return
+        if state.state in ("unavailable", "unknown"):
+            return
+        self._attr_native_value = data.native_value
+        if data.native_unit_of_measurement:
+            self._attr_native_unit_of_measurement = data.native_unit_of_measurement
+        self._attr_available = True
+        self._heard = time.monotonic()
+
+    @callback
+    def expire(self) -> None:
+        """Go unavailable when Weather Display has stopped sending this value."""
+        if not self._attr_available or time.monotonic() - self._heard < EXPIRE_AFTER:
+            return
+        self._attr_available = False
+        if self.hass is not None:
+            self.async_write_ha_state()
+
     @callback
     def handle(self, text: str) -> None:
         """Store a new value."""
@@ -253,6 +294,8 @@ class WeatherDisplaySensor(SensorEntity):
             value = text[:255]
         elif kind == "forecast":
             value = parser.forecast(text)
+        elif kind == "timestamp":
+            value = parser.timestamp(self._seen.get("date"), text, dt_util.now())
         else:
             value = parser.number(text)
             if kind == "symbol" and value is not None:
@@ -263,6 +306,7 @@ class WeatherDisplaySensor(SensorEntity):
                 self._attr_native_unit_of_measurement = found
         self._attr_native_value = value
         self._attr_available = True
+        self._heard = time.monotonic()
         # Not yet added on the first message; HA writes the state when it is.
         if self.hass is not None:
             self.async_write_ha_state()

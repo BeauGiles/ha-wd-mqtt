@@ -37,6 +37,69 @@ Add the integration with the same topic prefix. The station ID is optional and i
 - **Wrong sunrise or sunset:** check the location and time zone set in Weather Display.
 - **Sensors unavailable after a restart:** they return with the next update.
 
+## How it behaves
+
+- **Stale data:** a value goes unavailable after 5 minutes without a message, for example when the weather PC is off or its line has been removed from `MQTTin.txt`.
+- **Restarts:** sensors show their previous value until a new one arrives.
+- **Weather entity:** current conditions for Home Assistant's weather card. There is no forecast.
+- **Last Updated:** built from the `date` and `time` values, in Home Assistant's time zone.
+- **Units:** rain, wind and pressure follow what Weather Display sends. Change the displayed unit in each sensor's settings.
+- **Statistics:** live readings record long-term statistics, and daily, monthly and yearly rain are running totals.
+
+## Moving from the Clientraw integration
+
+1. Take a Home Assistant backup.
+2. Set up this integration and check the values.
+3. Remove the Clientraw entry, and any `platform: clientraw` block in `configuration.yaml`, then restart.
+4. Rename the new sensors to the old entity IDs, so dashboards and history carry on. Wind chill IDs differ: Clientraw uses `wind_chill`, this uses `windchill`.
+
+Clientraw's 60 second average wind speed and daily apparent temperature maximum and minimum have no equivalent here.
+
+## Icon numbers
+
+| Number | Forecast | Weather condition |
+|---|---|---|
+| 0 | sunny | `sunny` |
+| 1 | clear night | `clear-night` |
+| 2 | cloudy | `cloudy` |
+| 3 | cloudy2 | `cloudy` |
+| 4 | night cloudy | `cloudy` |
+| 5 | dry | `sunny` |
+| 6 | fog | `fog` |
+| 7 | haze | `fog` |
+| 8 | heavyrain | `pouring` |
+| 9 | mainly fine | `sunny` |
+| 10 | mist | `fog` |
+| 11 | night fog | `fog` |
+| 12 | night heavy rain | `pouring` |
+| 13 | night overcast | `cloudy` |
+| 14 | night rain | `rainy` |
+| 15 | night showers | `rainy` |
+| 16 | night snow | `snowy` |
+| 17 | night thunder | `lightning` |
+| 18 | overcast | `cloudy` |
+| 19 | partly cloudy | `partlycloudy` |
+| 20 | rain | `rainy` |
+| 21 | rain2 | `rainy` |
+| 22 | showers | `rainy` |
+| 23 | sleet | `snowy-rainy` |
+| 24 | sleet showers | `snowy-rainy` |
+| 25 | snow | `snowy` |
+| 26 | snow melt | `snowy-rainy` |
+| 27 | snow showers2 | `snowy` |
+| 28 | sunny | `sunny` |
+| 29 | thunder showers | `lightning-rainy` |
+| 30 | thunder showers2 | `lightning-rainy` |
+| 31 | thunder storms | `lightning-rainy` |
+| 32 | tornado | `exceptional` |
+| 33 | windy | `windy` |
+| 34 | stopped raining | `cloudy` |
+| 35 | windy rain | `rainy` |
+| 36 | sunrise | `sunny` |
+| 37 | sunset | `sunny` |
+
+At night, `sunny` is shown as `clear-night`.
+
 ## Values
 
 Any other `wd/...` line becomes a plain text sensor.
