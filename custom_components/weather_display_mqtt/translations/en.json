@@ -1,0 +1,21 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Weather Display MQTT",
+        "description": "Weather Display must be publishing to the MQTT broker Home Assistant uses.",
+        "data": {
+          "prefix": "Topic prefix",
+          "name": "Device name",
+          "temperature_unit": "Temperature unit set in Weather Display"
+        }
+      }
+    },
+    "error": {
+      "invalid_prefix": "Enter a prefix without + or #."
+    },
+    "abort": {
+      "already_configured": "That topic prefix is already set up."
+    }
+  }
+}

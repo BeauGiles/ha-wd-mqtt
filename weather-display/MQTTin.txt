@@ -1,0 +1,27 @@
+wd/apparent:{%apparenttempc% }
+wd/temp:{ %tempnounits% }
+wd/humidity:{ %hum% }
+wd/baro:{ %baro% }
+wd/dewpoint:{ %dew% }
+wd/heatindex:{ %heati% }
+wd/humidex:{ %humidexcelsius% }
+wd/indoor_temp:{ %indoortemp% }
+wd/indoor_hum:{ %indoorhum% }
+wd/max_temp:{ %maxtempnodp% }
+wd/min_temp:{ %mintempnodp% }
+wd/cloud_height:{ %cloudheightmeters% }
+wd/uv:{ %VPuv% }
+wd/solar:{ %VPsolar% }
+wd/wind_speed:{ %avgspd% }
+wd/wind_avg10:{ %avtenminutewind% }
+wd/wind_dir_deg:{ %dirdeg% }
+wd/wind_dir_label:{ %dirlabel% }
+wd/gust_day:{ %maxgst% }
+wd/gust_hour:{ %maxgsthr% }
+wd/rain_day:{ %dayrn% }
+wd/rain_month:{ %monthrn% }
+wd/rain_year:{ %yearrn% }
+wd/rain_yesterday:{ %yesterdayrain% }
+wd/rain_rate:{ %currentrainratehr% }
+wd/forecast:{ %weathercond% }
+wd/symbol:{ %iconnumber% }
