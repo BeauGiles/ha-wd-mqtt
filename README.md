@@ -1,4 +1,4 @@
-# Weather Display MQTT
+# WD MQTT
 
 Home Assistant integration for [Weather Display](https://www.weather-display.com/) over MQTT. No YAML.
 
@@ -10,7 +10,7 @@ Sensors go unavailable when data stops, keep their values across restarts, and c
 
 1. Copy `weather-display/MQTTin.txt` into the Weather Display folder, and point Weather Display's MQTT settings (Setup > Advance/Misc Settings > LED Sign/MQTT) at your Home Assistant broker.
 2. Add `https://github.com/BeauGiles/ha-wd-mqtt` to HACS as a custom integration, install it and restart Home Assistant.
-3. Settings > Devices & services > Add integration > **Weather Display MQTT**.
+3. Settings > Devices & services > Add integration > **WD MQTT**.
 
 If you enter a Citizen Weather (CWOP) station ID, entity IDs use it, such as `sensor.cw1234_temperature`.
 

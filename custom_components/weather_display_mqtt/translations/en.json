@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Weather Display MQTT",
+        "title": "WD MQTT",
         "description": "If Weather Display is already publishing, the topic prefix is filled in for you.",
         "data": {
           "prefix": "Topic prefix",
@@ -12,7 +12,7 @@
         }
       },
       "reconfigure": {
-        "title": "Weather Display MQTT",
+        "title": "WD MQTT",
         "description": "Changing the station ID renames the device. Existing entity IDs stay as they are.",
         "data": {
           "prefix": "Topic prefix",

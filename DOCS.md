@@ -1,4 +1,4 @@
-# Weather Display MQTT: documentation
+# WD MQTT: documentation
 
 ## Make your MQTTin.txt
 
